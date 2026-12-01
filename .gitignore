@@ -28,6 +28,7 @@ dist/
 # Frontend dependencies and build output
 node_modules/
 .next/
+/.tmp-standalone-runtime/
 out/
 test-results/
 *.tsbuildinfo
