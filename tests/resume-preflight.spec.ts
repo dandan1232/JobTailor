@@ -13,10 +13,10 @@ test("preflight reminders update with the draft and allow downloading", async ({
   await panel.locator("summary").click();
   await expect(panel.getByText("联系方式", { exact: true })).toBeVisible();
 
-  const revised = `${original}\n指标待补充\n使用 Kubernetes 提升 52%`;
+  const revised = `${original}\n[待补充项目经历]\n待填写联系电话\n使用 Kubernetes 提升 52%`;
   await editor.fill(revised);
   await expect(panel.getByText("4 项待核对")).toBeVisible();
-  await expect(panel.getByText("待补充", { exact: true })).toBeVisible();
+  await expect(panel.getByText("待补充项目经历、待填写联系电话", { exact: true })).toBeVisible();
   await expect(panel.getByText("52%", { exact: true })).toBeVisible();
   await expect(panel.getByText("Kubernetes", { exact: true })).toBeVisible();
 

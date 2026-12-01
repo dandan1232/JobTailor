@@ -40,11 +40,22 @@ test("dates, short numbers and job achievements do not look like contact details
 });
 
 test("recognizes explicit placeholders while ignoring ordinary words, emails and usernames", () => {
-  const ordinary = "todo@example.com\n@todo\nTODO_today\ntbd-design\ntodo.py\nautotodo\nhttps://github.com/tbd\n整理待补充材料。";
+  const ordinary = "todo@example.com\n@todo\nTODO_today\ntbd-design\ntodo.py\nautotodo\nhttps://github.com/tbd\n整理待补充材料。\n待填写联系电话@example.com";
   assert.deepEqual(Array.from(checkResumeBeforeApplying("", ordinary).placeholders), []);
 
   const draft = `${ordinary}\n职责（待补充）\n项目成果：ＴＯＤＯ\n下一份经历 TBD.\n结果［待填写］\n备注 todo`;
   assert.deepEqual(Array.from(checkResumeBeforeApplying("", draft).placeholders), ["待补充", "TODO", "TBD", "待填写"]);
+});
+
+test("reports descriptive placeholders in brackets and on standalone lines", () => {
+  const draft = "整理待补充材料\r\n项目经历 [待补充项目经历]\r\n  待填写联系电话  \r\n职责【 待完善说明 】";
+  const check = checkResumeBeforeApplying("", draft);
+  assert.deepEqual(Array.from(check.placeholders), ["待补充项目经历", "待填写联系电话", "待完善说明"]);
+});
+
+test("checks a long draft with unmatched opening brackets and keeps later reminders", () => {
+  const draft = `${"[待补充项目经历".repeat(7_000)}\n[待完善项目指标]\n待填写联系方式`;
+  assert.deepEqual(Array.from(checkResumeBeforeApplying("", draft).placeholders), ["待完善项目指标", "待填写联系方式"]);
 });
 
 test("reuses original fact comparison without listing contact details or placeholders as facts", () => {

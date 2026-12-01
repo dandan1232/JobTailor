@@ -40,7 +40,7 @@ export function ResumePreflight({ content, originalText }: Props) {
             ))}
           </ul>
         ) : null}
-        <p className="resume-preflight-note">检查只看草稿文字。投递前，请根据自己的经历核实内容。</p>
+        <p className="resume-preflight-note">数字和术语按上传原文对照，投递前请根据实际经历核对。</p>
       </div>
     </details>
   );
