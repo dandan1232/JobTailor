@@ -1,4 +1,4 @@
-import { parseAnalysisEvent } from "./analysis-validation";
+import { parseAnalysisEvent, type AnalysisEvent } from "./analysis-validation";
 
 function malformed(): never {
   throw new Error("AI 分析数据格式不完整或有误，请重新分析。");
@@ -13,6 +13,8 @@ function parseJson(text: string): unknown {
 }
 
 export class AnalysisEventDecoder {
+  constructor(private readonly reviewEvent?: (event: AnalysisEvent) => AnalysisEvent) {}
+
   private mode: "unknown" | "raw" | "quoted" = "unknown";
   private quotedClosed = false;
   private quotedEscape = false;
@@ -137,7 +139,7 @@ export class AnalysisEventDecoder {
       }
     }
     // The API emits its own done event only after the upstream stream is validated.
-    if (event.type !== "done") rows.push(JSON.stringify(event));
+    if (event.type !== "done") rows.push(JSON.stringify(this.reviewEvent?.(event) ?? event));
     this.collecting = false;
     this.objectBuffer = "";
   }
@@ -154,9 +156,13 @@ type CompletionChunk = {
 
 export class AnalysisSseDecoder {
   private frameBuffer = "";
-  private readonly eventDecoder = new AnalysisEventDecoder();
+  private readonly eventDecoder: AnalysisEventDecoder;
   private terminated = false;
   private finished = false;
+
+  constructor(reviewEvent?: (event: AnalysisEvent) => AnalysisEvent) {
+    this.eventDecoder = new AnalysisEventDecoder(reviewEvent);
+  }
 
   push(chunk: string): string[] {
     if (this.finished) throw new Error("AI 分析已经结束，不能继续接收内容。");

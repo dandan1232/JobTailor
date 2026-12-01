@@ -1,4 +1,5 @@
 import { aiIsConfigured, analyzeResume, requestAiAnalysisStream } from "@/lib/analysis";
+import { createAnalysisGrounding } from "@/lib/analysis-grounding";
 import { AnalysisSseDecoder } from "@/lib/analysis-stream";
 import { readJsonObject, validText, withApiProtection } from "@/lib/api-protection";
 
@@ -29,7 +30,7 @@ export async function POST(request: Request) {
     if (!upstream?.body) throw new Error("模型没有返回可读取的数据流。");
     const decoder = new TextDecoder();
     const encoder = new TextEncoder();
-    const sseDecoder = new AnalysisSseDecoder();
+    const sseDecoder = new AnalysisSseDecoder(createAnalysisGrounding(resumeText));
     const reader = upstream.body.getReader();
     let cancelled = false;
     let receivedBytes = 0;

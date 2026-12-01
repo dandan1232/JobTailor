@@ -27,11 +27,17 @@ function markChangedLines(text: string, comparison: string) {
   });
 }
 
-/** These are review cues, not a factual verification of the revised resume. */
-export function reviewResumeChanges(original: string, revised: string) {
+export function findAddedResumeFacts(original: string, revised: string) {
   return {
     addedNumbers: additions(original, revised, numberPattern, (value) => value.replace(/\s/g, "")),
     addedTerms: additions(original, revised, termPattern, (value) => value.toLowerCase()).filter((value) => !commonWords.has(value.toLowerCase())),
+  };
+}
+
+/** These are review cues, not a factual verification of the revised resume. */
+export function reviewResumeChanges(original: string, revised: string) {
+  return {
+    ...findAddedResumeFacts(original, revised),
     lines: markChangedLines(revised, original),
     originalLines: markChangedLines(original, revised),
   };

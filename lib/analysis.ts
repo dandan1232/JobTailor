@@ -58,6 +58,10 @@ function findSkills(text: string): SkillMatch[] {
   return completeMatches;
 }
 
+export function recognizedSkills(text: string): string[] {
+  return [...new Set(findSkills(text).map((match) => match.skill))];
+}
+
 function findResumeSkills(text: string): SkillMatch[] {
   const matches = findSkills(text);
   const negativeBefore = /(?:(?:尚未|暂未|从未|未曾|不曾|没有|未)(?:实际)?(?:使用|用|接触|学习|掌握|熟悉|参与|开发|做)(?:过)?|不(?:太)?(?:会|熟悉|掌握|具备|了解|擅长)|(?:没有|并无|暂无|尚无|无|缺乏|缺少)(?:任何|相关)?|\b(?:no\s+experience\s+(?:with|in)|never\s+used|not\s+familiar\s+with))\s*$/i;

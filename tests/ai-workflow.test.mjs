@@ -63,12 +63,21 @@ test("AI editing rejects oversized output and cancels the provider when the clie
 function loadAnalyzeRoute(wire) {
   const validation = {};
   vm.runInNewContext(compile("../lib/analysis-validation.ts"), { exports: validation });
+  const analysis = {};
+  vm.runInNewContext(compile("../lib/analysis.ts"), { exports: analysis });
+  const review = {};
+  vm.runInNewContext(compile("../lib/resume-review.ts"), { exports: review });
+  const grounding = {};
+  vm.runInNewContext(compile("../lib/analysis-grounding.ts"), {
+    exports: grounding, require: (name) => ({ "./analysis": analysis, "./resume-review": review })[name],
+  });
   const streaming = {};
   vm.runInNewContext(compile("../lib/analysis-stream.ts"), { exports: streaming, require: () => validation });
   const exports = {};
   vm.runInNewContext(compile("../app/api/analyze/route.ts"), { exports, ...globals,
     require: (name) => {
       if (name === "@/lib/analysis") return { aiIsConfigured: () => true, requestAiAnalysisStream: async () => new Response(wire) };
+      if (name === "@/lib/analysis-grounding") return grounding;
       if (name === "@/lib/analysis-stream") return streaming;
       if (name === "@/lib/api-protection") return {
         withApiProtection: (request, _operation, handler) => handler(request),
@@ -80,7 +89,7 @@ function loadAnalyzeRoute(wire) {
   return exports.POST;
 }
 
-const analyzeRequest = () => new Request("https://jobtailor.test/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: "真实简历文字".repeat(20), job_description: "目标岗位描述".repeat(20) }) });
+const analyzeRequest = (resume = "真实简历文字".repeat(20)) => new Request("https://jobtailor.test/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: resume, job_description: "目标岗位描述".repeat(20) }) });
 
 test("the analysis route emits done only after complete, valid model output", async () => {
   for (const [wire, success] of [
@@ -94,4 +103,46 @@ test("the analysis route emits done only after complete, valid model output", as
     assert.equal(events.some((event) => event.type === "done"), success);
     assert.equal(events.at(-1).type, success ? "done" : "error");
   }
+});
+
+test("AI analysis removes unsupported evidence, pauses scores and keeps genuine source quotes", async () => {
+  const actual = "使用 Java 维护订单接口并编写接口测试。";
+  const unsupported = "主导 Kubernetes 改造并将部署时间缩短 50%。";
+  const requirements = [
+    { label: "Java", status: "pass", evidence: actual },
+    { label: "Kubernetes", status: "pass", evidence: unsupported },
+  ];
+  const data = { ...fixture, requirements, matched: requirements.map(({ label, evidence }) => ({ skill: label, evidence })) };
+  const post = loadAnalyzeRoute(frame(JSON.stringify({ type: "summary", data }), "stop"));
+  const response = await post(analyzeRequest(`陈默，软件工程师。\n${actual.replace("订单接口", "订单\n接口")}\n负责服务日志检查和项目文档整理。`));
+  const events = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.equal(events[0].data.score, null);
+  assert.ok(events[0].data.dimensions.every(({ score }) => score === null));
+  assert.equal(events[0].data.requirements[0].status, "pass");
+  assert.equal(events[0].data.requirements[1].status, "missing");
+  assert.match(events[0].data.requirements[1].evidence, /核对/);
+  assert.deepEqual(events[0].data.matched, [{ skill: "Java", evidence: actual }]);
+  assert.equal(events[0].data.gaps[0].skill, "Kubernetes");
+  assert.equal(events.at(-1).type, "done");
+});
+
+test("grounded AI rewrites remain selectable, while unverified targets, numbers and skills become reminders", async () => {
+  const original = "负责维护 Java 订单服务";
+  const drafts = [
+    [original, "维护 Java 订单服务", undefined],
+    [original, "维护 Java 订单服务，响应时间降低 32%", "reminder"],
+    [original, "负责 Kubernetes 部署", "reminder"],
+    ["编写 Flutter 应用", "维护客户端应用", "reminder"],
+    ["文档整理", "维护开发文档", "reminder"],
+    [original, "集中维护订单服务", undefined],
+  ];
+  const events = [{ type: "summary", data: fixture }, ...drafts.map(([original, revised], index) => ({
+    type: "revision", data: { id: String(index), priority: "高", category: "项目经历", title: "修改措辞", original, revised, reason: "聚焦现有经历。" },
+  }))];
+  const post = loadAnalyzeRoute(frame(events.map((event) => JSON.stringify(event)).join("\n"), "stop"));
+  const response = await post(analyzeRequest(`陈默，软件工程师。\n${original}，编写接口测试及文档整理。\n负责例行排障与文档整理。`));
+  const rows = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.equal(rows[0].data.score, fixture.score);
+  assert.deepEqual(rows.filter((row) => row.type === "revision").map(({ data }) => data.kind), drafts.map(([, , expected]) => expected));
+  assert.equal(rows.at(-1).type, "done");
 });
