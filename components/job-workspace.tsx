@@ -26,6 +26,7 @@ import {
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { parseAnalysisEvent } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
+import { ResumePreflight } from "@/components/resume-preflight";
 
 type Dimension = { name: string; score: number | null; note: string };
 type Requirement = { label: string; status: "pass" | "missing"; evidence: string; importance?: "required" | "preferred" };
@@ -876,11 +877,12 @@ export function JobWorkspace() {
                   </button>
                   {refiningResume ? <button className="text-button" type="button" onClick={() => refineAbortRef.current?.abort()}>取消 AI 修改</button> : null}
                 </form>
-                <div className="download-actions">
-                  <button className="action-button" type="button" disabled={Boolean(exporting) || editorBusy || !generatedResume.trim()} onClick={() => downloadResume("docx")}><Download size={16} />{exporting === "docx" ? "生成中" : "下载 DOCX"}</button>
-                  <button className="action-button accept-button" type="button" disabled={Boolean(exporting) || editorBusy || !generatedResume.trim()} onClick={() => downloadResume("pdf")}><Download size={16} />{exporting === "pdf" ? "生成中" : "下载 PDF"}</button>
-                </div>
               </aside>
+            </div>
+            {draft ? <ResumePreflight content={generatedResume} originalText={draft.resume.text} /> : null}
+            <div className="download-actions">
+              <button className="action-button" type="button" disabled={Boolean(exporting) || editorBusy || !generatedResume.trim()} onClick={() => downloadResume("docx")}><Download size={16} />{exporting === "docx" ? "生成中" : "下载 DOCX"}</button>
+              <button className="action-button accept-button" type="button" disabled={Boolean(exporting) || editorBusy || !generatedResume.trim()} onClick={() => downloadResume("pdf")}><Download size={16} />{exporting === "pdf" ? "生成中" : "下载 PDF"}</button>
             </div>
           </section>
         ) : null}
