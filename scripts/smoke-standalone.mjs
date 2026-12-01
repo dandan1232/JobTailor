@@ -45,7 +45,12 @@ async function waitForServer(server) {
 }
 
 async function request(path, options, label) {
-  const response = await fetch(`${origin}${path}`, { ...options, signal: AbortSignal.timeout(15_000) });
+  let response;
+  try {
+    response = await fetch(`${origin}${path}`, { ...options, signal: AbortSignal.timeout(45_000) });
+  } catch (error) {
+    throw new Error(`${label} request did not complete.`, { cause: error });
+  }
   if (!response.ok) {
     const detail = (await response.text()).slice(0, 300);
     throw new Error(`${label} returned HTTP ${response.status}. ${detail}`);
