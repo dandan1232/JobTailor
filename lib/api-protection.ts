@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, randomUUID, timingSafeEqual } from "node:crypto";
 
-type Operation = "analyze" | "localAnalyze" | "refine" | "generate" | "extract" | "export";
+type Operation = "analyze" | "localAnalyze" | "analyzeDraft" | "localAnalyzeDraft" | "refine" | "generate" | "extract" | "export";
 type Group = "ai" | "local";
 type Counter = { startedAt: number; requests: number; active: number };
 type Client = { ai: Counter; local: Counter; touchedAt: number };
@@ -24,6 +24,9 @@ export const AI_USAGE_LIMITS = {
 const BODY_LIMITS: Record<Operation, number> = {
   analyze: 256 * 1024,
   localAnalyze: 256 * 1024,
+  // 80,000 combined characters can each take six bytes when escaped in JSON.
+  analyzeDraft: 512 * 1024,
+  localAnalyzeDraft: 512 * 1024,
   refine: 256 * 1024,
   generate: 1024 * 1024,
   extract: 5 * 1024 * 1024 + 64 * 1024,
@@ -123,7 +126,7 @@ export function createApiProtection(options: { now?: () => number; maxClients?: 
     for (const [id, client] of state.clients) {
       if (time - client.touchedAt >= CLIENT_LIFETIME_MS && client.ai.active === 0 && client.local.active === 0) state.clients.delete(id);
     }
-    const group: Group = operation === "analyze" || operation === "refine" ? "ai" : "local";
+    const group: Group = operation === "analyze" || operation === "analyzeDraft" || operation === "refine" ? "ai" : "local";
     const limits = API_LIMITS[group];
     const global = state[group];
     resetWindow(global, time, limits.globalWindowMs);

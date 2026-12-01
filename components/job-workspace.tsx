@@ -24,8 +24,9 @@ import {
   X,
 } from "lucide-react";
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
-import { parseAnalysisEvent } from "@/lib/analysis-validation";
+import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
+import { DraftRecheck } from "@/components/draft-recheck";
 import { ResumePreflight } from "@/components/resume-preflight";
 
 type Dimension = { name: string; score: number | null; note: string };
@@ -54,7 +55,7 @@ type AnalyzeResult = {
   revisions: Revision[];
 };
 type ResumeFile = { filename: string; characters: number; text: string };
-type ResumeDraft = { content: string; resume: ResumeFile; jobDescription: string };
+type ResumeDraft = { content: string; resume: ResumeFile; jobDescription: string; baseline?: AnalysisSummary };
 type PendingDraft = ResumeDraft & { operation?: "refine"; complete?: boolean };
 type ServiceInfo = { analysis_mode: "ai" | "local"; usage_limits?: { perClientRequests: number; clientWindowSeconds: number; perClientConcurrent: number; globalRequests: number; globalWindowSeconds: number; globalConcurrent: number } };
 type WorkPhase = { label: string; detail: string; icon: "scan" | "spark" | "write" | "check" };
@@ -89,6 +90,14 @@ function isResumeDraft(value: unknown): value is ResumeDraft {
   return typeof candidate.content === "string" && Boolean(candidate.content.trim())
     && typeof candidate.jobDescription === "string" && typeof candidate.resume?.filename === "string"
     && typeof candidate.resume.text === "string" && typeof candidate.resume.characters === "number";
+}
+
+function storedDraft({ content, resume, jobDescription }: ResumeDraft) {
+  return { content, resume, jobDescription };
+}
+
+function serializeDraft(current: ResumeDraft, previous?: ResumeDraft) {
+  return JSON.stringify({ version: 1, draft: storedDraft(current), previous: previous && storedDraft(previous) });
 }
 
 async function readResumeResponse(response: Response): Promise<ResumeFile> {
@@ -237,7 +246,7 @@ export function JobWorkspace() {
     if (!saveDraftLocally || !draft) return;
     const timer = window.setTimeout(() => {
       try {
-        localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ version: 1, draft: refineBaseRef.current ?? draft, previous: resumeHistory.at(-1) }));
+        localStorage.setItem(DRAFT_STORAGE_KEY, serializeDraft(refineBaseRef.current ?? draft, resumeHistory.at(-1)));
       } catch {
         setSaveDraftLocally(false);
         setError("本机草稿保存失败，当前内容仍在编辑区，请及时下载。");
@@ -251,7 +260,7 @@ export function JobWorkspace() {
     const warnBeforeLeaving = (event: BeforeUnloadEvent) => {
       if (saveDraftLocally) {
         try {
-          localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify({ version: 1, draft: refineBaseRef.current ?? draft, previous: resumeHistory.at(-1) }));
+          localStorage.setItem(DRAFT_STORAGE_KEY, serializeDraft(refineBaseRef.current ?? draft, resumeHistory.at(-1)));
           return;
         } catch { /* Warn before leaving if the latest draft cannot be saved. */ }
       }
@@ -278,18 +287,19 @@ export function JobWorkspace() {
       return;
     }
     if (draft) setResumeHistory((history) => [...history, draft]);
-    setDraft({ content: next.content, resume: next.resume, jobDescription: next.jobDescription });
+    setDraft({ content: next.content, resume: next.resume, jobDescription: next.jobDescription, baseline: next.baseline });
     setPendingDraft(null);
     setAiInstruction("");
     setSuccessMessage("优化版简历已生成，可以直接编辑或下载。");
   }
 
   function openDraft(next: ResumeDraft) {
+    const nextDraft = { ...next, baseline: result ?? undefined };
     if (draft) {
-      setPendingDraft(next);
+      setPendingDraft(nextDraft);
       setSuccessMessage("新版本已准备好，请对照后决定是否替换当前草稿。");
     } else {
-      applyDraft(next);
+      applyDraft(nextDraft);
     }
     requestAnimationFrame(() => document.querySelector("#resume-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
   }
@@ -297,10 +307,10 @@ export function JobWorkspace() {
   function restoreLocalDraft() {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? "null");
-      const restored = saved?.draft;
-      if (saved?.version !== 1 || !isResumeDraft(restored)) {
+      if (saved?.version !== 1 || !isResumeDraft(saved.draft)) {
         throw new Error("没有找到可恢复的本机草稿。");
       }
+      const restored = storedDraft(saved.draft);
       setError("");
       if (draft) {
         setPendingDraft(restored);
@@ -311,7 +321,7 @@ export function JobWorkspace() {
         setResume(restored.resume);
         setJobDescription(restored.jobDescription);
         applyDraft(restored);
-        setResumeHistory(isResumeDraft(saved.previous) ? [saved.previous] : []);
+        setResumeHistory(isResumeDraft(saved.previous) ? [storedDraft(saved.previous)] : []);
         setSuccessMessage("本机草稿已恢复，可以继续编辑或下载。");
       }
     } catch (restoreError) {
@@ -879,6 +889,13 @@ export function JobWorkspace() {
                 </form>
               </aside>
             </div>
+            {draft ? <DraftRecheck
+              content={generatedResume}
+              jobDescription={draft.jobDescription}
+              baseline={draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null)}
+              busy={editorBusy || Boolean(pendingDraft)}
+              analysisMode={serviceInfo?.analysis_mode}
+            /> : null}
             {draft ? <ResumePreflight content={generatedResume} originalText={draft.resume.text} /> : null}
             <div className="download-actions">
               <button className="action-button" type="button" disabled={Boolean(exporting) || editorBusy || !generatedResume.trim()} onClick={() => downloadResume("docx")}><Download size={16} />{exporting === "docx" ? "生成中" : "下载 DOCX"}</button>

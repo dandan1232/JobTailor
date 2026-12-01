@@ -13,7 +13,7 @@ function parseJson(text: string): unknown {
 }
 
 export class AnalysisEventDecoder {
-  constructor(private readonly reviewEvent?: (event: AnalysisEvent) => AnalysisEvent) {}
+  constructor(private readonly reviewEvent?: (event: AnalysisEvent) => AnalysisEvent | null) {}
 
   private mode: "unknown" | "raw" | "quoted" = "unknown";
   private quotedClosed = false;
@@ -139,7 +139,10 @@ export class AnalysisEventDecoder {
       }
     }
     // The API emits its own done event only after the upstream stream is validated.
-    if (event.type !== "done") rows.push(JSON.stringify(this.reviewEvent?.(event) ?? event));
+    if (event.type !== "done") {
+      const reviewed = this.reviewEvent ? this.reviewEvent(event) : event;
+      if (reviewed) rows.push(JSON.stringify(reviewed));
+    }
     this.collecting = false;
     this.objectBuffer = "";
   }
@@ -160,7 +163,7 @@ export class AnalysisSseDecoder {
   private terminated = false;
   private finished = false;
 
-  constructor(reviewEvent?: (event: AnalysisEvent) => AnalysisEvent) {
+  constructor(reviewEvent?: (event: AnalysisEvent) => AnalysisEvent | null) {
     this.eventDecoder = new AnalysisEventDecoder(reviewEvent);
   }
 

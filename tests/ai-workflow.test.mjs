@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import vm from "node:vm";
 import ts from "typescript";
 
@@ -9,7 +10,8 @@ const compile = (path) => ts.transpileModule(readFileSync(new URL(path, import.m
 }).outputText;
 const fixture = { analysis_mode: "ai", score: 70, verdict: "已有证据，仍需核实岗位要求。", dimensions: ["关键词覆盖", "经历证据", "岗位相关性", "表达清晰度"].map((name) => ({ name, score: 70, note: "依据原简历核对。" })), requirements: [], matched: [], gaps: [] };
 const encoder = new TextEncoder();
-const globals = { Response, Request, Headers, TextEncoder, TextDecoder, ReadableStream, AbortController, AbortSignal, Uint8Array };
+const require = createRequire(import.meta.url);
+const globals = { Response, Request, Headers, TextEncoder, TextDecoder, ReadableStream, AbortController, AbortSignal, Uint8Array, URL };
 const frame = (content, finish_reason = null) => `data: ${JSON.stringify({ choices: [{ delta: { content }, finish_reason }] })}\n\n`;
 
 function loadEditor(fetch) {
@@ -60,11 +62,14 @@ test("AI editing rejects oversized output and cancels the provider when the clie
   assert.equal(signal.aborted, true);
 });
 
-function loadAnalyzeRoute(wire) {
+function loadAnalyzeRoute(wire, captureRequest) {
   const validation = {};
   vm.runInNewContext(compile("../lib/analysis-validation.ts"), { exports: validation });
   const analysis = {};
-  vm.runInNewContext(compile("../lib/analysis.ts"), { exports: analysis });
+  vm.runInNewContext(compile("../lib/analysis.ts"), {
+    exports: analysis, ...globals, process: { env: wire === undefined ? {} : { AI_BASE_URL: "https://model.test/v1", AI_API_KEY: "test-only", AI_MODEL: "test" } },
+    fetch: async (url, init) => { captureRequest?.(url, init); return new Response(wire); },
+  });
   const review = {};
   vm.runInNewContext(compile("../lib/resume-review.ts"), { exports: review });
   const grounding = {};
@@ -73,23 +78,32 @@ function loadAnalyzeRoute(wire) {
   });
   const streaming = {};
   vm.runInNewContext(compile("../lib/analysis-stream.ts"), { exports: streaming, require: () => validation });
+  const protection = {};
+  vm.runInNewContext(compile("../lib/api-protection.ts"), {
+    exports: protection, ...globals, require, Buffer, setTimeout, clearTimeout,
+  });
   const exports = {};
   vm.runInNewContext(compile("../app/api/analyze/route.ts"), { exports, ...globals,
     require: (name) => {
-      if (name === "@/lib/analysis") return { aiIsConfigured: () => true, requestAiAnalysisStream: async () => new Response(wire) };
+      if (name === "@/lib/analysis") return analysis;
       if (name === "@/lib/analysis-grounding") return grounding;
       if (name === "@/lib/analysis-stream") return streaming;
-      if (name === "@/lib/api-protection") return {
-        withApiProtection: (request, _operation, handler) => handler(request),
-        readJsonObject: (request) => request.json(), validText: (value, max) => typeof value === "string" && value.length <= max && Boolean(value.trim()),
-      };
+      if (name === "@/lib/api-protection") return protection;
       throw new Error(`Unexpected import: ${name}`);
     },
   });
   return exports.POST;
 }
 
-const analyzeRequest = (resume = "真实简历文字".repeat(20)) => new Request("https://jobtailor.test/api/analyze", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ resume_text: resume, job_description: "目标岗位描述".repeat(20) }) });
+function analyzeRequest(resume = "真实简历文字".repeat(20), { purpose = "", job = "目标岗位描述".repeat(20), cookie, escape = false } = {}) {
+  const url = new URL("https://jobtailor.test/api/analyze");
+  if (purpose) url.searchParams.set("purpose", purpose);
+  const headers = new Headers({ "Content-Type": "application/json" });
+  if (cookie) headers.set("Cookie", cookie);
+  let body = JSON.stringify({ resume_text: resume, job_description: job });
+  if (escape) body = body.replace(/[甲乙]/g, (value) => `\\u${value.charCodeAt(0).toString(16)}`);
+  return new Request(url, { method: "POST", headers, body });
+}
 
 test("the analysis route emits done only after complete, valid model output", async () => {
   for (const [wire, success] of [
@@ -145,4 +159,76 @@ test("grounded AI rewrites remain selectable, while unverified targets, numbers 
   assert.equal(rows[0].data.score, fixture.score);
   assert.deepEqual(rows.filter((row) => row.type === "revision").map(({ data }) => data.kind), drafts.map(([, , expected]) => expected));
   assert.equal(rows.at(-1).type, "done");
+});
+
+test("local draft review reads the complete escaped draft and job and sends summary and done only", async () => {
+  const draftTail = "\n使用 Python 维护订单接口。";
+  const jobTail = "\n任职要求：必须熟悉 Python";
+  const draft = "甲".repeat(60_000 - draftTail.length) + draftTail;
+  const job = "乙".repeat(20_000 - jobTail.length) + jobTail;
+  const response = await loadAnalyzeRoute()(analyzeRequest(draft, { purpose: "draft", job, escape: true }));
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get("Content-Type"), /^application\/x-ndjson/);
+  const events = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.deepEqual(events.map(({ type }) => type), ["summary", "done"]);
+  assert.equal(events[0].data.analysis_mode, "local");
+  assert.deepEqual(events[0].data.matched, [{ skill: "Python", evidence: "使用 Python 维护订单接口" }]);
+  assert.equal("revisions" in events[0].data, false);
+});
+
+test("draft review accepts a short edit while retaining ordinary analysis and job limits", async () => {
+  for (const [draft, purpose, job, expected] of [
+    ["正文", "draft", undefined, 200],
+    ["  ", "draft", undefined, 422],
+    ["正文", "", undefined, 422],
+    ["a".repeat(30_001), "", undefined, 422],
+    ["a".repeat(60_001), "draft", undefined, 422],
+    ["有效正文", "draft", "短 JD", 422],
+    ["有效正文", "draft", "a".repeat(20_001), 422],
+  ]) {
+    const response = await loadAnalyzeRoute()(analyzeRequest(draft, { purpose, job }));
+    assert.equal(response.status, expected);
+    await response.text();
+  }
+});
+
+test("AI draft review asks for a summary, grounds it against the draft and omits model suggestions", async () => {
+  const draft = "使用 Java 维护订单接口。";
+  const job = "后端工程师，必须熟悉 Java 和 Kubernetes，负责线上服务维护和接口设计。";
+  const requirements = [
+    { label: "Java", status: "pass", evidence: draft },
+    { label: "Kubernetes", status: "pass", evidence: "负责 Kubernetes 部署。" },
+  ];
+  const summary = { type: "summary", data: { ...fixture, requirements } };
+  const revision = { type: "revision", data: { id: "unused", priority: "高", category: "项目经历", title: "改写", original: draft, revised: "维护 Java 订单服务。", reason: "突出当前职责。" } };
+  let prompt;
+  const post = loadAnalyzeRoute(frame(`${JSON.stringify(summary)}\n${JSON.stringify(revision)}`, "stop"), (_url, init) => {
+    prompt = JSON.parse(init.body).messages[1].content;
+  });
+  const response = await post(analyzeRequest(draft, { purpose: "draft", job }));
+  const events = (await response.text()).trim().split("\n").map(JSON.parse);
+  assert.deepEqual(events.map(({ type }) => type), ["summary", "done"]);
+  assert.ok(prompt.includes(`<resume>\n${draft}\n</resume>\n<job_description>\n${job}\n</job_description>`));
+  assert.match(prompt, /只输出第 1 行诊断摘要/);
+  assert.doesNotMatch(prompt, /输出 3 到 6 条 revision/);
+  assert.equal(events[0].data.score, null);
+  assert.match(events[0].data.verdict, /当前草稿/);
+  assert.deepEqual(events[0].data.requirements.map(({ status }) => status), ["pass", "missing"]);
+});
+
+test("draft review reports invalid AI summaries and shares the normal AI quota", async () => {
+  const invalid = await loadAnalyzeRoute(frame('{"type":"summary","data":{}}', "stop"))(analyzeRequest("正文", { purpose: "draft" }));
+  assert.deepEqual((await invalid.text()).trim().split("\n").map(JSON.parse).map(({ type }) => type), ["error"]);
+
+  const post = loadAnalyzeRoute(frame(JSON.stringify({ type: "summary", data: fixture }), "stop"));
+  let cookie;
+  for (let index = 0; index < 6; index++) {
+    const response = await post(analyzeRequest(undefined, { purpose: index % 2 ? "draft" : "", cookie }));
+    assert.equal(response.status, 200);
+    cookie ??= response.headers.get("Set-Cookie").split(";")[0];
+    await response.text();
+  }
+  const exceeded = await post(analyzeRequest(undefined, { purpose: "draft", cookie }));
+  assert.equal(exceeded.status, 429);
+  await exceeded.text();
 });

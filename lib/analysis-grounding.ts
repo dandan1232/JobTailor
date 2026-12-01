@@ -1,13 +1,13 @@
-import { recognizedSkills } from "./analysis";
+import { recognizedSkills, type AnalysisPurpose } from "./analysis";
 import type { AnalysisEvent } from "./analysis-validation";
 import { findAddedResumeFacts } from "./resume-review";
 
 const withoutWhitespace = (text: string) => text.replace(/\s/g, "");
 const unverifiedQuote = "简历中未找到模型引用的原文，请核对这项要求。";
 
-export function createAnalysisGrounding(resume: string) {
+export function createAnalysisGrounding(resume: string, purpose: AnalysisPurpose = "initial") {
   const source = withoutWhitespace(resume);
-  const originalSkills = new Set(recognizedSkills(resume));
+  let originalSkills: Set<string> | undefined;
 
   return (event: AnalysisEvent): AnalysisEvent => {
     if (event.type === "summary") {
@@ -28,8 +28,8 @@ export function createAnalysisGrounding(resume: string) {
         data: {
           ...data,
           score: null,
-          verdict: "有些匹配证据未能在原简历中核对，请检查原文。",
-          scope_note: "本次 AI 评分暂不展示。请核对岗位要求、简历原文和剩余建议。",
+          verdict: purpose === "draft" ? "有些匹配证据未能在当前草稿中核对，请检查正文。" : "有些匹配证据未能在原简历中核对，请检查原文。",
+          scope_note: purpose === "draft" ? "本次 AI 评分暂不展示。请核对目标岗位要求和草稿正文。" : "本次 AI 评分暂不展示。请核对岗位要求、简历原文和剩余建议。",
           dimensions: data.dimensions.map(({ name }) => ({ name, score: null, note: "部分证据待核对，暂不评分。" })),
           requirements: data.requirements.map((requirement) => unverified.includes(requirement)
             ? { ...requirement, status: "missing", evidence: unverifiedQuote }
@@ -48,7 +48,8 @@ export function createAnalysisGrounding(resume: string) {
     }
 
     const { addedNumbers, addedTerms } = findAddedResumeFacts(resume, event.data.revised);
-    const addsSkill = recognizedSkills(event.data.revised).some((skill) => !originalSkills.has(skill));
+    const skills = originalSkills ??= new Set(recognizedSkills(resume));
+    const addsSkill = recognizedSkills(event.data.revised).some((skill) => !skills.has(skill));
     const addsTechnicalTerm = addedTerms.some((term) => /[a-z][A-Z]|^[A-Z]{2,}$|[.+#]|\d/.test(term));
     if (!addedNumbers.length && !addsSkill && !addsTechnicalTerm) return event;
 

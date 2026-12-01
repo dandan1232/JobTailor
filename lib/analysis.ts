@@ -2,6 +2,7 @@ export type Dimension = { name: string; score: number | null; note: string };
 export type Requirement = { label: string; status: "pass" | "missing"; evidence: string; importance?: "required" | "preferred" };
 export type Evidence = { skill: string; evidence: string };
 export type Gap = { skill: string; suggestion: string };
+export type AnalysisPurpose = "initial" | "draft";
 export type Revision = {
   id: string;
   kind?: "replacement" | "reminder";
@@ -216,7 +217,7 @@ function buildRevisions(resume: string, role: string, matched: string[], gaps: s
   return revisions;
 }
 
-export function analyzeResume(resumeText: string, jobDescription: string): AnalyzeResult {
+export function analyzeResume(resumeText: string, jobDescription: string, purpose: AnalysisPurpose = "initial"): AnalyzeResult {
   const role = fragments(jobDescription).slice(0, 4).map((line) => line.replace(/^(岗位|职位|招聘职位|Job Title)\s*[:：]?\s*/i, "")).find((line) => line.length >= 2 && line.length <= 40) ?? "目标岗位";
   const requirements = localRequirements(jobDescription);
   const resumeSkills = new Set(findResumeSkills(resumeText).map((match) => match.skill));
@@ -257,7 +258,7 @@ export function analyzeResume(resumeText: string, jobDescription: string): Analy
     }),
     matched: matched.slice(0, 6).map((skill) => ({ skill, evidence: evidenceFor(resumeText, skill) })),
     gaps: gaps.slice(0, 4).map((skill) => ({ skill, suggestion: `如有 ${skill} 的真实经历，请补充项目、职责和结果；否则保留为缺口。` })),
-    revisions: buildRevisions(resumeText, role, matched, gaps, measuredResult),
+    revisions: purpose === "draft" ? [] : buildRevisions(resumeText, role, matched, gaps, measuredResult),
   };
 }
 
@@ -265,15 +266,18 @@ export function aiIsConfigured() {
   return Boolean(process.env.AI_BASE_URL && process.env.AI_API_KEY && process.env.AI_MODEL);
 }
 
-export async function requestAiAnalysisStream(resumeText: string, jobDescription: string, signal?: AbortSignal): Promise<Response | null> {
+export async function requestAiAnalysisStream(resumeText: string, jobDescription: string, signal?: AbortSignal, purpose: AnalysisPurpose = "initial"): Promise<Response | null> {
   if (!aiIsConfigured()) return null;
+  const outputInstructions = purpose === "draft"
+    ? "请复查提供的当前草稿与它对应的目标岗位。只输出第 1 行诊断摘要，禁止输出 revision 或改写正文。"
+    : `之后每行一条：{"type":"revision","data":{"id":"唯一英文标识","priority":"高或中或低","category":"分类","title":"标题","original":"原文或缺失说明","revised":"建议表达","reason":"原因"}}
+输出 3 到 6 条 revision，每完成一条就立即输出该行。
+每条 revision 必须是可直接应用的原文替换：original 逐字引用简历中唯一、完整、连续的一段原文，revised 是该段修改后的完整正文。不要把缺失说明写入 original，不要把操作说明或“如果有经历请补充”写入 revised。新增摘要时引用开头段落，在 revised 中保留开头事实并加入摘要。缺乏事实依据的内容只写入 gaps，不生成可采纳建议。不同 revision 的 original 不得重叠。`;
   const prompt = `你是严谨的简历诊断助手。只根据简历和 JD 分析，禁止编造。
 严格输出 NDJSON，每行一个完整 JSON，不要 Markdown，也不要在 JSON 内换行。
 第 1 行：{"type":"summary","data":{"score":0到100整数或无法判断时null,"verdict":"结论","dimensions":[4项 name/score/note，其中 score 为0到100整数或null],"requirements":[最多6项 label/status/evidence/importance，其中 status 只能是 pass 或 missing，importance 只能是 required 或 preferred],"matched":[最多6项 skill/evidence],"gaps":[最多4项 skill/suggestion]}}
 区分必需条件与优先、加分条件，后者 importance 为 preferred，不作为必需缺口扣分。FastAPI 或 Django 这类任选条件合并为一项，满足其中一项即 pass，不再把同组其他选项列入 gaps。requirements 优先展示必需条件，并保留加分条件的状态。evidence 逐字引用简历依据；没有证据时明确说明，不把关键词出现当作项目能力证明。无法判断时 score 和相关 dimensions.score 为 null，并在 scope_note 中说明原因。
-之后每行一条：{"type":"revision","data":{"id":"唯一英文标识","priority":"高或中或低","category":"分类","title":"标题","original":"原文或缺失说明","revised":"建议表达","reason":"原因"}}
-输出 3 到 6 条 revision，每完成一条就立即输出该行。
-每条 revision 必须是可直接应用的原文替换：original 逐字引用简历中唯一、完整、连续的一段原文，revised 是该段修改后的完整正文。不要把缺失说明写入 original，不要把操作说明或“如果有经历请补充”写入 revised。新增摘要时引用开头段落，在 revised 中保留开头事实并加入摘要。缺乏事实依据的内容只写入 gaps，不生成可采纳建议。不同 revision 的 original 不得重叠。
+${outputInstructions}
 <resume>\n${resumeText}\n</resume>\n<job_description>\n${jobDescription}\n</job_description>`;
   const response = await fetch(`${process.env.AI_BASE_URL!.replace(/\/$/, "")}/chat/completions`, {
     method: "POST",
