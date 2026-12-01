@@ -283,6 +283,16 @@ export function JobWorkspace() {
     setSuccessMessage("优化版简历已生成，可以直接编辑或下载。");
   }
 
+  function openDraft(next: ResumeDraft) {
+    if (draft) {
+      setPendingDraft(next);
+      setSuccessMessage("新版本已准备好，请对照后决定是否替换当前草稿。");
+    } else {
+      applyDraft(next);
+    }
+    requestAnimationFrame(() => document.querySelector("#resume-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  }
+
   function restoreLocalDraft() {
     try {
       const saved = JSON.parse(localStorage.getItem(DRAFT_STORAGE_KEY) ?? "null");
@@ -476,6 +486,12 @@ export function JobWorkspace() {
     setSuccessMessage(state === "accepted" ? "建议已选中，点击“重新生成简历”后写入正文。" : "");
   }
 
+  function editOriginalResume() {
+    if (!resume || !analysisComplete || editorBusy || pendingDraft) return;
+    setError("");
+    openDraft({ content: resume.text, resume, jobDescription });
+  }
+
   async function regenerateResume() {
     if (!resume || !acceptedRevisions.length || editorBusy || !analysisComplete) return;
     setGenerationPhase(0);
@@ -496,14 +512,7 @@ export function JobWorkspace() {
       if (!content) throw new Error("模型没有返回简历内容");
       const cleaned = content.replace(/^```(?:text|markdown)?\s*|\s*```$/g, "").trim();
       if (!cleaned) throw new Error("生成结果没有可用正文，请重试。");
-      const nextDraft = { content: cleaned, resume, jobDescription };
-      if (draft) {
-        setPendingDraft(nextDraft);
-        setSuccessMessage("新版本已准备好，请对照后决定是否替换当前草稿。");
-      } else {
-        applyDraft(nextDraft);
-      }
-      requestAnimationFrame(() => document.querySelector("#resume-editor")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+      openDraft({ content: cleaned, resume, jobDescription });
     } catch (generateError) {
       setError(`${errorMessage(generateError, "简历生成失败")} 编辑区仍保留上一次版本。`);
     } finally {
@@ -667,6 +676,7 @@ export function JobWorkspace() {
             {resume ? (
               <details className="resume-preview">
                 <summary><FileText size={15} /> 查看已提取文本 <ChevronDown size={15} /></summary>
+                <p>请核对姓名、联系方式和正文。</p>
                 <pre>{resume.text}</pre>
               </details>
             ) : null}
@@ -808,11 +818,14 @@ export function JobWorkspace() {
             <div className="regenerate-bar">
               <div><strong>{acceptedRevisions.length} 条建议已采纳</strong><span>重新生成时只应用已采纳内容，原始事实会保留。</span></div>
               {generatingResume ? <div className="inline-work"><PhaseGlyph icon={(["scan", "write", "check"] as const)[generationPhase]} /><span>{["整理采纳内容", "重组简历表达", "准备可编辑预览"][generationPhase]}</span></div> : null}
-              <button className="primary-button regenerate-button" type="button" disabled={!acceptedRevisions.length || editorBusy || analyzing || uploading || !analysisComplete} onClick={regenerateResume}>
-                <span className="button-icon">{generatingResume ? <LoaderCircle className="spin" size={17} /> : <RefreshCw size={17} />}</span>
-                <span>{generatingResume ? "正在重新生成" : "重新生成简历"}</span>
-                <span className="button-icon" />
-              </button>
+              <div className="regenerate-actions">
+                <button className="primary-button regenerate-button" type="button" disabled={!acceptedRevisions.length || editorBusy || analyzing || uploading || !analysisComplete} onClick={regenerateResume}>
+                  <span className="button-icon">{generatingResume ? <LoaderCircle className="spin" size={17} /> : <RefreshCw size={17} />}</span>
+                  <span>{generatingResume ? "正在重新生成" : "重新生成简历"}</span>
+                  <span className="button-icon" />
+                </button>
+                <button className="action-button" type="button" disabled={!analysisComplete || editorBusy || Boolean(pendingDraft)} onClick={editOriginalResume}>用原文进入编辑</button>
+              </div>
             </div>
           </section>
         ) : null}

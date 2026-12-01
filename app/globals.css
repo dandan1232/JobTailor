@@ -289,6 +289,7 @@ summary:focus-visible {
 
 .resume-preview { margin-top: 0.65rem; }
 .resume-preview summary { display: inline-flex; cursor: pointer; align-items: center; gap: 0.35rem; padding: 0.25rem 0; color: var(--ink-600); font-size: 0.72rem; }
+.resume-preview p { margin: 0.4rem 0 0; color: var(--ink-600); font-size: 0.72rem; }
 .resume-preview pre { max-height: 12rem; margin: 0.65rem 0 0; overflow: auto; padding: 1rem; border: 1px solid var(--line); border-radius: 0.55rem; background: var(--panel-muted); color: var(--ink-600); font-family: inherit; font-size: 0.72rem; line-height: 1.7; white-space: pre-wrap; }
 
 .field { display: grid; gap: 0.5rem; }
@@ -484,6 +485,7 @@ summary:focus-visible {
 
 .regenerate-bar { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; margin-top: 1rem; padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: 0.7rem; background: var(--sidebar); color: var(--ink-950); }
 .regenerate-bar > div { display: grid; gap: 0.2rem; }
+.regenerate-bar .regenerate-actions { gap: 0.45rem; }
 .regenerate-bar strong { font-size: 0.82rem; }
 .regenerate-bar span { color: var(--sidebar-muted); font-size: 0.7rem; }
 .regenerate-button { width: auto; min-width: 12rem; margin: 0; }
@@ -569,6 +571,7 @@ summary:focus-visible {
   .revision-meta { display: flex; align-items: center; }
   .revision-actions { grid-column: 1; }
   .comparison-grid { grid-template-columns: 1fr; }
+  .regenerate-bar { align-items: stretch; flex-direction: column; }
 }
 
 @media (max-width: 28rem) {
