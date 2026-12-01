@@ -39,6 +39,7 @@ async function openSampleDraft(page: Page) {
 }
 
 test("the local analysis detects a newly supported requirement in the edited draft", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
   await page.getByRole("button", { name: "载入示例" }).click();
   await page.getByRole("button", { name: "开始匹配分析" }).click();
@@ -46,6 +47,7 @@ test("the local analysis detects a newly supported requirement in the edited dra
   const editor = page.getByLabel("优化版简历正文");
   const evidence = "维护 Kubernetes 集群，负责发布和服务排查";
   await editor.fill(`${await editor.inputValue()}\n${evidence}`);
+  await expect(page.getByText("启用 AI 时，草稿和岗位描述会发送给站点配置的模型服务。", { exact: false })).toBeVisible();
   await page.getByRole("button", { name: "复查当前草稿" }).click();
   const result = page.getByRole("region", { name: "草稿复查结果" });
   await expect(result.getByText("本地复查已完成。")).toBeVisible();

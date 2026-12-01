@@ -62,9 +62,10 @@ test("AI editing rejects oversized output and cancels the provider when the clie
   assert.equal(signal.aborted, true);
 });
 
+const validation = {};
+vm.runInNewContext(compile("../lib/analysis-validation.ts"), { exports: validation });
+
 function loadAnalyzeRoute(wire, captureRequest) {
-  const validation = {};
-  vm.runInNewContext(compile("../lib/analysis-validation.ts"), { exports: validation });
   const analysis = {};
   vm.runInNewContext(compile("../lib/analysis.ts"), {
     exports: analysis, ...globals, process: { env: wire === undefined ? {} : { AI_BASE_URL: "https://model.test/v1", AI_API_KEY: "test-only", AI_MODEL: "test" } },
@@ -88,6 +89,7 @@ function loadAnalyzeRoute(wire, captureRequest) {
       if (name === "@/lib/analysis") return analysis;
       if (name === "@/lib/analysis-grounding") return grounding;
       if (name === "@/lib/analysis-stream") return streaming;
+      if (name === "@/lib/analysis-validation") return validation;
       if (name === "@/lib/api-protection") return protection;
       throw new Error(`Unexpected import: ${name}`);
     },
@@ -174,6 +176,27 @@ test("local draft review reads the complete escaped draft and job and sends summ
   assert.equal(events[0].data.analysis_mode, "local");
   assert.deepEqual(events[0].data.matched, [{ skill: "Python", evidence: "使用 Python 维护订单接口" }]);
   assert.equal("revisions" in events[0].data, false);
+});
+
+test("local analysis and draft review score all 36 requirements and return a valid summary of the first 32", async () => {
+  const skills = ["Python", "Java", "JavaScript", "TypeScript", "Node.js", "React", "Vue", "Docker"];
+  const single = skills.map((skill) => `具备 ${skill} 使用经历`);
+  const alternatives = skills.flatMap((first, index) => skills.slice(index + 1).map((second) => `熟悉 ${first} 或 ${second} 的项目实践`));
+  const job = ["全栈工程师", "任职要求：", ...single, ...alternatives].join("\n");
+  const resume = "负责 Python、Java 界面工具开发，并用 React 实现内部数据面板和线上接口。";
+  const post = loadAnalyzeRoute();
+  for (const purpose of ["", "draft"]) {
+    const response = await post(analyzeRequest(resume, { purpose, job }));
+    assert.equal(response.status, 200);
+    const events = (await response.text()).trim().split("\n").map((line) => validation.parseAnalysisEvent(JSON.parse(line)));
+    assert.equal(events[0].type, "summary");
+    assert.equal(events.at(-1).type, "done");
+    const { data } = events[0];
+    assert.equal(data.requirements.length, 32);
+    assert.deepEqual(Array.from(data.requirements.slice(0, 8), ({ label }) => label), skills);
+    assert.match(data.scope_note, /共识别 36 项岗位要求.*展示前 32 项/);
+    assert.match(data.dimensions[0].note, /\/36 项/);
+  }
 });
 
 test("draft review accepts a short edit while retaining ordinary analysis and job limits", async () => {

@@ -894,7 +894,6 @@ export function JobWorkspace() {
               jobDescription={draft.jobDescription}
               baseline={draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null)}
               busy={editorBusy || Boolean(pendingDraft)}
-              analysisMode={serviceInfo?.analysis_mode}
             /> : null}
             {draft ? <ResumePreflight content={generatedResume} originalText={draft.resume.text} /> : null}
             <div className="download-actions">

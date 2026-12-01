@@ -9,7 +9,6 @@ type Props = {
   jobDescription: string;
   baseline: AnalysisSummary | null;
   busy: boolean;
-  analysisMode?: AnalysisSummary["analysis_mode"];
 };
 
 type RecheckState = { content: string; jobDescription: string } & (
@@ -61,7 +60,7 @@ function groupRequirements(summary: AnalysisSummary, baseline: AnalysisSummary |
   return Object.entries(groups).filter(([, requirements]) => requirements.length);
 }
 
-export function DraftRecheck({ content, jobDescription, baseline, busy, analysisMode }: Props) {
+export function DraftRecheck({ content, jobDescription, baseline, busy }: Props) {
   const [state, setState] = useState<RecheckState | null>(null);
   const requestRef = useRef<AbortController | null>(null);
   const matchesInput = state?.content === content && state.jobDescription === jobDescription;
@@ -113,7 +112,7 @@ export function DraftRecheck({ content, jobDescription, baseline, busy, analysis
 
   return <section className="draft-recheck" aria-label="岗位要求复查">
     <h3>岗位要求复查</h3>
-    <p>{analysisMode === "local" ? "本地复查使用草稿和对应的岗位描述。" : "使用 AI 复查时，草稿和对应的岗位描述会发送给站点配置的模型服务。"}</p>
+    <p>复查按草稿对应的岗位要求进行。启用 AI 时，草稿和岗位描述会发送给站点配置的模型服务。</p>
     <div className="draft-controls">
       <button className="action-button" type="button" disabled={busy || pending || !ready} onClick={recheck}>
         {pending ? <LoaderCircle className="spin" size={16} /> : <ScanSearch size={16} />}

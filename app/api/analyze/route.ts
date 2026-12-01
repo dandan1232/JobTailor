@@ -1,6 +1,7 @@
 import { aiIsConfigured, analyzeResume, requestAiAnalysisStream } from "@/lib/analysis";
 import { createAnalysisGrounding } from "@/lib/analysis-grounding";
 import { AnalysisSseDecoder } from "@/lib/analysis-stream";
+import { MAX_LOCAL_SUMMARY_ITEMS } from "@/lib/analysis-validation";
 import { readJsonObject, validText, withApiProtection } from "@/lib/api-protection";
 
 export const runtime = "nodejs";
@@ -25,6 +26,12 @@ export async function POST(request: Request) {
 
     if (!useAi) {
       const { revisions, ...summary } = analyzeResume(resumeText, jobDescription, purpose);
+      const requirementsCount = summary.requirements.length;
+      if (requirementsCount > MAX_LOCAL_SUMMARY_ITEMS) {
+        summary.requirements = summary.requirements.slice(0, MAX_LOCAL_SUMMARY_ITEMS);
+        const displayNote = `共识别 ${requirementsCount} 项岗位要求，当前展示前 ${MAX_LOCAL_SUMMARY_ITEMS} 项，必需要求优先。`;
+        summary.scope_note = summary.scope_note ? `${summary.scope_note} ${displayNote}` : displayNote;
+      }
       const events = [
         JSON.stringify({ type: "summary", data: purpose === "draft" ? summary : { ...summary, revisions: [] } }),
         ...revisions.map((revision) => JSON.stringify({ type: "revision", data: revision })),

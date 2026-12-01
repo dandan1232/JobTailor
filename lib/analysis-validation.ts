@@ -33,6 +33,8 @@ export type AnalysisEvent =
   | { type: "error"; detail: string }
   | { type: "done" };
 
+export const MAX_LOCAL_SUMMARY_ITEMS = 32;
+
 function invalid(field: string): never {
   throw new Error(`分析结果中的“${field}”格式不完整或有误，请重新分析。`);
 }
@@ -80,7 +82,7 @@ function summary(value: unknown): AnalysisSummary {
   if (mode !== "ai" && mode !== "local") return invalid("分析模式");
   const scopeNote = item.scope_note === undefined ? undefined : text(item.scope_note, "分析范围说明");
   const allowNull = mode === "local" || scopeNote !== undefined;
-  const maximum = mode === "local" ? 32 : 12;
+  const maximum = mode === "local" ? MAX_LOCAL_SUMMARY_ITEMS : 12;
   const dimensions = list(item.dimensions, "分析维度", 4, (value) => {
     const dimension = record(value, "分析维度");
     return {
