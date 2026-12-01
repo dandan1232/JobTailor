@@ -99,6 +99,27 @@ function requirementClauses(jobDescription: string): string[] {
   });
 }
 
+function findJobSkills(clause: string): SkillMatch[] {
+  const groups: SkillMatch[][] = [];
+  const matches = findSkills(clause);
+  matches.forEach((match, index) => {
+    const previous = matches[index - 1];
+    const connector = previous ? clause.slice(previous.end, match.start).trim() : "";
+    if (previous && /^(?:、|和|与|及|以及|或(?:者)?|and|or|\/|\|)$/i.test(connector)) groups.at(-1)!.push(match);
+    else groups.push([match]);
+  });
+
+  return groups.flatMap((group, index) => {
+    const before = clause.slice(groups[index - 1]?.at(-1)?.end ?? 0, group[0].start);
+    const after = clause.slice(group.at(-1)!.end, groups[index + 1]?.[0].start);
+    const excludedBefore = /(?:无需|无须|不用|不要求|不需要|不必)(?:\s*(?:具备|掌握|熟悉|了解|会|有|使用|拥有|学习|任何|相关))*\s*$/i.test(before);
+    const excludedAfter = /^\s*(?:(?:使用|实战|项目)?经验\s*)?(?:无需|不作要求|不做要求|不要求|不需要|(?:experience\s+)?(?:is\s+)?not\s+required\b)/i.test(after);
+    const englishNoRequirement = /\bno\s*$/i.test(before) && /^\s*experience\s+(?:is\s+)?required\b/i.test(after);
+    const preferredDespiteExclusion = preferredPattern.test(after);
+    return (excludedBefore || excludedAfter || englishNoRequirement) && !preferredDespiteExclusion ? [] : group;
+  });
+}
+
 function localRequirements(jobDescription: string): LocalRequirement[] {
   const requirements = new Map<string, LocalRequirement>();
   let sectionImportance: LocalRequirement["importance"] = "required";
@@ -111,7 +132,7 @@ function localRequirements(jobDescription: string): LocalRequirement[] {
     if (preferredHeading.test(heading)) sectionImportance = "preferred";
     else if (requiredHeading.test(heading)) sectionImportance = "required";
     const importance = preferredPattern.test(clause) ? "preferred" : sectionImportance;
-    const matches = findSkills(clause);
+    const matches = findJobSkills(clause);
     const groups: string[][] = [];
     const chooseOne = chooseOnePattern.test(clause);
     matches.forEach((match, index) => {
@@ -140,8 +161,12 @@ const fragments = (text: string) => text.split(/[\n。；;]/).map((part) => part
 const hasSkill = (text: string, skill: string) => findResumeSkills(text).some((match) => match.skill === skill);
 const evidenceFor = (resume: string, skill: string) => fragments(resume).find((part) => hasSkill(part, skill)) ?? "简历中未找到直接证据";
 
-function buildRevisions(resume: string, role: string, matched: string[], gaps: string[]): Revision[] {
-  const projectLine = fragments(resume).find((line) => /\d/.test(line)) ?? fragments(resume)[0] ?? "尚未识别到可用项目描述";
+const contactLine = /^(?:(?:联系方式|联系电话|联系邮箱|手机|电话|邮箱|电子邮件|微信|telephone|phone|e-?mail|contact)\s*[:：]|[\w.+-]+@[\w.-]+\.[a-z]{2,}(?:\s|$)|\+?(?:\d[ ()-]*){7,}$)/i;
+const resultContext = /提升|提高|优化|降低|下降|减少|缩短|节省|节约|增长|增加|处理|支撑|覆盖|交付|完成|服务|吞吐|日均|并发|\b(?:improv\w*|reduc\w*|increas\w*|decreas\w*|sav\w*|cut|deliver\w*|serv\w*|process\w*|handl\w*)\b/i;
+const measuredQuantity = /\d+(?:[.,]\d+)*\s*(?:[%％]|倍|毫秒|秒|分钟|小时|天|人|次|条|单|万|千|亿|个|台|项|份|(?:ms|seconds?|minutes?|hours?|users?|requests?|records?|items?)\b)/i;
+
+function buildRevisions(resume: string, role: string, matched: string[], gaps: string[], measuredResult?: string): Revision[] {
+  const projectLine = measuredResult ?? fragments(resume).find((line) => !contactLine.test(line)) ?? "尚未识别到可用项目描述";
   const openingLine = resume.split(/\r?\n/).find((line) => line.trim())?.trim() ?? "";
   const normalizedResume = resume.replace(/\s/g, "");
   const openingTarget = openingLine.replace(/\s/g, "");
@@ -179,7 +204,7 @@ function buildRevisions(resume: string, role: string, matched: string[], gaps: s
       reason: "缺少证据的关键词容易在面试追问时失真，这里应补真实经历，而不是补漂亮话。",
     });
   }
-  if (!fragments(resume).some((line) => /%|\d+\s*(秒|人|次|万|小时|天)/.test(line))) {
+  if (!measuredResult) {
     revisions.push({
       id: "quantify-impact", priority: "中", category: "结果表达", title: "补充可核实的结果",
       kind: "reminder",
@@ -202,10 +227,10 @@ export function analyzeResume(resumeText: string, jobDescription: string): Analy
   const matchedRequired = required.filter(isCovered).length;
   const coverage = matchedRequired / Math.max(required.length, 1);
   const canScore = required.length > 0;
-  const hasNumbers = /\d/.test(resumeText);
-  const hasBullets = resumeText.split("\n").length >= 3;
+  const measuredResult = fragments(resumeText).find((line) => !contactLine.test(line) && resultContext.test(line) && measuredQuantity.test(line));
+  const hasBullets = resumeText.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !contactLine.test(line)).length >= 3;
   const keywordScore = Math.round(coverage * 100);
-  const evidenceScore = Math.min(58 + (hasNumbers ? 18 : 0) + matchedRequired * 4, 96);
+  const evidenceScore = Math.min(58 + (measuredResult ? 18 : 0) + matchedRequired * 4, 96);
   const relevanceScore = Math.min(45 + Math.round(coverage * 45) + (role !== "目标岗位" ? 8 : 0), 96);
   const clarityScore = hasBullets ? 84 : 66;
   const score = canScore ? Math.round(keywordScore * 0.35 + evidenceScore * 0.3 + relevanceScore * 0.2 + clarityScore * 0.15) : null;
@@ -222,7 +247,7 @@ export function analyzeResume(resumeText: string, jobDescription: string): Analy
         : "已识别的必需技能均有关键词证据，请继续核实项目经历和完整岗位要求。",
     dimensions: [
       { name: "关键词覆盖", score: canScore ? keywordScore : null, note: canScore ? `命中 ${matchedRequired}/${required.length} 项已识别必需要求，任选组满足一项即可` : "没有足够的已识别必需要求，暂不评分" },
-      { name: "经历证据", score: canScore ? evidenceScore : null, note: "仅检查关键词和数字线索，无法确认项目深度与结果真实性" },
+      { name: "经历证据", score: canScore ? evidenceScore : null, note: "参考已匹配技能和经历中的量化成果线索，无法确认结果真实性" },
       { name: "岗位相关性", score: canScore ? relevanceScore : null, note: `仅参考${role}的已识别技能覆盖情况` },
       { name: "表达清晰度", score: canScore ? clarityScore : null, note: "仅检查换行结构，不能替代对表达质量的判断" },
     ],
@@ -232,7 +257,7 @@ export function analyzeResume(resumeText: string, jobDescription: string): Analy
     }),
     matched: matched.slice(0, 6).map((skill) => ({ skill, evidence: evidenceFor(resumeText, skill) })),
     gaps: gaps.slice(0, 4).map((skill) => ({ skill, suggestion: `如有 ${skill} 的真实经历，请补充项目、职责和结果；否则保留为缺口。` })),
-    revisions: buildRevisions(resumeText, role, matched, gaps),
+    revisions: buildRevisions(resumeText, role, matched, gaps, measuredResult),
   };
 }
 

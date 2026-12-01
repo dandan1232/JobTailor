@@ -171,3 +171,36 @@ test('bonuses alone preserve their status without becoming a low match score', (
   assert.equal(result.gaps.length, 0);
   assert.match(result.scope_note, /仅识别到加分技能/);
 });
+
+test('contact details, dates and version numbers do not count as measured achievements', () => {
+  const resume = '陈默\n负责 Java 订单服务开发与维护';
+  const job = '后端工程师\n需要熟悉 Java 并维护订单服务';
+  const baseline = analyzeResume(resume, job);
+  for (const line of ['联系电话：13800000000', '13800000000', '邮箱：dev2026@example.test', 'dev2026@example.test']) {
+    const result = analyzeResume(`${resume}\n${line}`, job);
+    assert.equal(result.score, baseline.score, line);
+    assert.equal(result.dimensions[1].score, baseline.dimensions[1].score, line);
+  }
+  const dated = analyzeResume(`${resume}\n2020 年 6 月参与服务升级至 Java 17.0`, job);
+  assert.equal(dated.dimensions[1].score, baseline.dimensions[1].score);
+  assert.ok(dated.revisions.some(({ id }) => id === 'quantify-impact'));
+  const quantified = analyzeResume(`${resume}\n优化订单查询索引，减少响应时间 35%`, job);
+  assert.ok(quantified.dimensions[1].score > baseline.dimensions[1].score);
+  assert.ok(!quantified.revisions.some(({ id }) => id === 'quantify-impact'));
+});
+
+test('explicitly excluded skills are ignored and positive requirements still count', () => {
+  const resume = '陈默\n负责 Java 与 Docker 服务开发和维护';
+  for (const job of [
+    '后端工程师\n熟悉 Java 和 Docker，无需具备 AWS 经验。',
+    '后端工程师\n无需具备 AWS 和 Kubernetes 经验，但必须熟悉 Java 和 Docker。',
+    '后端工程师\nAWS experience is not required. Candidates must know Java and Docker.',
+    '后端工程师\nNo AWS experience required. Java and Docker are required.',
+  ]) {
+    const result = analyzeResume(resume, job);
+    assert.deepEqual(Array.from(result.requirements, ({ label }) => label), ['Java', 'Docker'], job);
+    assert.equal(result.gaps.length, 0);
+  }
+  const result = analyzeResume(resume, '后端工程师\nAWS 经验不作要求但有相关经历优先。\n必须熟悉 Java。');
+  assert.equal(requirement(result, 'AWS').importance, 'preferred');
+});
