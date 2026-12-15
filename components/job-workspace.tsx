@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
+import { ExperienceCoach } from "@/components/experience-coach";
 import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
 import { DraftRecheck } from "@/components/draft-recheck";
@@ -889,6 +890,15 @@ export function JobWorkspace() {
                 </form>
               </aside>
             </div>
+            {draft && !editorBusy && !pendingDraft ? <ExperienceCoach
+              key={JSON.stringify([draft.resume.filename, draft.resume.text, draft.jobDescription])}
+              content={generatedResume}
+              gaps={(draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null))?.gaps ?? []}
+              onPreview={(content) => {
+                setPendingDraft({ ...draft, content });
+                requestAnimationFrame(() => document.querySelector("#resume-editor .draft-preview")?.scrollIntoView({ block: "start" }));
+              }}
+            /> : null}
             {draft ? <DraftRecheck
               content={generatedResume}
               jobDescription={draft.jobDescription}

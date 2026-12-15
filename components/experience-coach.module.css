@@ -1,0 +1,64 @@
+.coach {
+  margin-top: 1.25rem;
+  padding-top: .85rem;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.coach summary {
+  padding: .45rem 0;
+  cursor: pointer;
+  color: var(--ink-950);
+  font-size: .9rem;
+  font-weight: 650;
+}
+
+.coach summary span {
+  display: inline-block;
+  margin-left: .65rem;
+  color: var(--ink-500);
+  font-size: .75rem;
+  font-weight: 500;
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .8rem;
+  max-width: 46rem;
+  padding: .7rem 0;
+  font-size: .82rem;
+  line-height: 1.65;
+  color: var(--ink-600);
+}
+
+.body p { margin: 0; }
+.field { display: grid; gap: .35rem; color: var(--ink-800); }
+.field input, .field select {
+  width: 100%;
+  min-width: 0;
+  min-height: 2.75rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .45rem;
+  background: var(--canvas);
+  color: var(--ink-950);
+  font: inherit;
+  text-overflow: ellipsis;
+}
+
+.field input::placeholder { color: var(--ink-500); }
+.field select:focus-visible { outline: 2px solid var(--brand-700); outline-offset: 2px; }
+.choice { margin: 0; padding: 0; min-width: 0; border: 0; }
+.choice legend { padding: 0; color: var(--ink-950); }
+.choice label { display: inline-flex; align-items: center; min-height: 2.75rem; margin-right: 1rem; cursor: pointer; }
+.choice input { margin: 0 .4rem 0 0; accent-color: var(--brand-700); }
+.preview { border-left: 2px solid var(--brand-600); padding-left: .8rem; }
+.preview strong { color: var(--brand-700); }
+.preview p { color: var(--ink-950); white-space: pre-wrap; }
+.warning { color: var(--warning-700); }
+
+@media (max-width: 640px) {
+  .field input, .field select { font-size: 1rem; }
+  .body button { flex-basis: 100%; }
+}
