@@ -5,6 +5,7 @@ import { excerptError, projectExcerpts, projectShot } from "@/lib/project-script
 import { ProjectPlayer } from "./project-player";
 import { ProjectDownload } from "./project-download";
 import { ProjectArchitecture } from "./project-architecture";
+import { ProjectPortfolio } from "./project-portfolio";
 import styles from "./project-studio.module.css";
 
 export default function ProjectStudio({ content, demo }: { content: string; demo: boolean }) {
@@ -23,11 +24,12 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
 
   return <div className={styles.studio}>
     <nav className={styles.modes} aria-label="讲解室工具">
-      {["片段与视频", "架构演示"].map(label =>
+      {["片段与视频", "架构演示", "作品集"].map(label =>
         <button key={label} type="button" disabled={label !== "片段与视频" && !shots.length}
           aria-pressed={mode === label} onClick={() => setMode(label)}>{label}</button>)}
     </nav>
-    {mode === "架构演示" ? <ProjectArchitecture shots={shots} /> : <div className={styles.workspace}>
+    {mode === "作品集" ? <ProjectPortfolio shots={shots} /> :
+      mode === "架构演示" ? <ProjectArchitecture shots={shots} /> : <div className={styles.workspace}>
       <div className={styles.preview}>
         {shots.length ? <div key={JSON.stringify(selected)}>
           <ProjectPlayer shots={shots} />
