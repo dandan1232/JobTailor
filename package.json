@@ -11,6 +11,8 @@
   },
   "dependencies": {
     "@fontsource/noto-sans-sc": "^5.3.0",
+    "@tesseract.js-data/chi_sim": "1.0.0",
+    "@tesseract.js-data/eng": "1.0.0",
     "@xmldom/xmldom": "0.8.15",
     "docx": "^9.7.1",
     "fontkit": "2.0.4",
@@ -20,7 +22,9 @@
     "pdf-parse": "^2.4.5",
     "pdfkit": "^0.20.2",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

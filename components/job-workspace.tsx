@@ -28,6 +28,7 @@ import { ExperienceCoach } from "@/components/experience-coach";
 import { EvidenceLinks } from "@/components/evidence-links";
 import { GitHubExperience } from "@/components/github-experience";
 import { JobComparison } from "@/components/job-comparison";
+import { JobOcr } from "@/components/job-ocr";
 import { ScreenStory } from "@/components/screen-story";
 import { ProjectLauncher } from "@/components/project-launcher";
 import { ClaimReview } from "@/components/claim-review";
@@ -713,6 +714,8 @@ export function JobWorkspace() {
               />
             </label>
 
+            <JobOcr value={jobDescription} disabled={editorBusy}
+              onApply={text => { setJobDescription(text); invalidateAnalysis(); }} />
             <details className="privacy-details">
               <summary>数据如何使用与使用限额</summary>
               <p>{serviceInfo?.analysis_mode === "local" ? "当前为本地分析预览，简历和岗位文本不会发送给模型服务。" : serviceInfo?.analysis_mode === "ai" ? "当前已启用 AI 分析。开始分析后，简历提取文字和目标岗位描述会发送给站点配置的模型服务。" : "启用 AI 时，开始分析会将简历提取文字和目标岗位描述发送给站点配置的模型服务；本地预览不会发送。"}</p>

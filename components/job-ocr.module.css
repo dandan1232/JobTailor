@@ -1,0 +1,19 @@
+.ocr { min-width: 0; font-size: .8rem; line-height: 1.65; overflow-wrap: anywhere; }
+.ocr > button { display: inline-flex; align-items: center; gap: .4rem; color: var(--brand-700); min-height: 2.5rem; }
+.panel { display: grid; gap: .65rem; padding: .8rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--panel-muted); color: var(--ink-600); }
+.panel p { margin: 0; }
+.panel p[role="alert"] { color: var(--warning-700); }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: .55rem; }
+.actions button { min-height: 2.75rem; font-size: .8rem; }
+.actions button:disabled { opacity: .55; cursor: default; }
+.panel label { display: grid; min-width: 0; gap: .4rem; color: var(--ink-950); }
+.panel textarea {
+  min-width: 0; width: 100%; padding: .6rem .7rem; resize: vertical; font: inherit;
+  background: var(--canvas); color: var(--ink-950); border: 1px solid var(--line-strong); border-radius: .4rem;
+}
+.panel dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .35rem .65rem; margin: 0; }
+.panel dt { color: var(--brand-700); }
+.panel dd { margin: 0; white-space: pre-wrap; color: var(--ink-800); }
+@media (max-width: 640px) {
+  .panel textarea { font-size: 1rem; }
+}
