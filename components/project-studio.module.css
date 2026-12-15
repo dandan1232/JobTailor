@@ -22,6 +22,13 @@
 .header button, .play { width: 2.6rem; flex: none; }
 .header button:hover, .chapters button:hover { background: var(--panel-muted); }
 .studio { padding: 1.25rem; }
+.modes { margin: -0.45rem 0 1rem; display: flex; flex-wrap: wrap; gap: 0.3rem; }
+.modes button {
+  border: 0; border-bottom: 2px solid transparent; color: var(--ink-600); cursor: pointer;
+  background: none; font: inherit; font-size: 0.84rem; padding: 0.7rem 0.55rem;
+}
+.modes button[aria-pressed=true] { border-color: var(--brand-600); color: var(--brand-700); }
+.modes button:disabled { cursor: default; opacity: 0.6; }
 .workspace { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(16rem, 1fr); gap: 1.5rem; }
 .preview, .picker { min-width: 0; }
 .stage { container-type: inline-size; }

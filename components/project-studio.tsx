@@ -4,12 +4,14 @@ import { useMemo, useState } from "react";
 import { excerptError, projectExcerpts, projectShot } from "@/lib/project-script";
 import { ProjectPlayer } from "./project-player";
 import { ProjectDownload } from "./project-download";
+import { ProjectArchitecture } from "./project-architecture";
 import styles from "./project-studio.module.css";
 
 export default function ProjectStudio({ content, demo }: { content: string; demo: boolean }) {
   const suggestions = useMemo(() => projectExcerpts(content), [content]);
   const [selected, setSelected] = useState(() => demo ? suggestions.slice(0, 3) : suggestions.slice(0, 1));
   const [excerpt, setExcerpt] = useState("");
+  const [mode, setMode] = useState("片段与视频");
   const shots = useMemo(() => selected.map(projectShot), [selected]);
   const custom = selected.filter(text => !suggestions.includes(text));
   const text = excerpt.trim();
@@ -20,7 +22,12 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
   }
 
   return <div className={styles.studio}>
-    <div className={styles.workspace}>
+    <nav className={styles.modes} aria-label="讲解室工具">
+      {["片段与视频", "架构演示"].map(label =>
+        <button key={label} type="button" disabled={label !== "片段与视频" && !shots.length}
+          aria-pressed={mode === label} onClick={() => setMode(label)}>{label}</button>)}
+    </nav>
+    {mode === "架构演示" ? <ProjectArchitecture shots={shots} /> : <div className={styles.workspace}>
       <div className={styles.preview}>
         {shots.length ? <div key={JSON.stringify(selected)}>
           <ProjectPlayer shots={shots} />
@@ -50,6 +57,6 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
             onClick={() => { toggle(text); setExcerpt(""); }}>加入讲解</button>
         </details>
       </aside>
-    </div>
+    </div>}
   </div>;
 }
