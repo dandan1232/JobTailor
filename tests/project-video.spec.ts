@@ -1,0 +1,40 @@
+import { expect, test } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+
+test("export is local, requires renewed approval and produces a decodable movie", async ({ page }, testInfo) => {
+  test.setTimeout(75_000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "体验 3D 讲解" }).click();
+  const room = page.getByRole("dialog");
+  const requests: string[] = [];
+  page.on("request", request => { if (request.method() === "POST") requests.push(request.url()); });
+  const save = room.getByRole("button", { name: "导出视频", exact: true });
+  const confirm = room.getByLabel(/我已核对所有片段/);
+  await expect(save).toBeDisabled();
+  await confirm.check();
+  await save.click();
+  await room.getByRole("button", { name: "取消导出" }).click();
+  await expect(room.getByText("已取消导出。")).toBeVisible();
+  await room.getByRole("checkbox", { name: /FastAPI/ }).uncheck();
+  await room.getByRole("checkbox", { name: /Redis/ }).uncheck();
+  await expect(save).toBeDisabled();
+  await confirm.check();
+  const downloading = page.waitForEvent("download");
+  await save.click();
+  const file = await downloading;
+  expect(file.suggestedFilename()).toMatch(/\.(webm|mp4)$/);
+  const path = testInfo.outputPath(file.suggestedFilename());
+  await file.saveAs(path);
+  const bytes = await readFile(path);
+  expect(bytes.length).toBeGreaterThan(20_000);
+  const video = await page.evaluate(async src => {
+    const el = document.createElement("video");
+    el.muted = true;
+    el.src = src;
+    await el.play();
+    el.pause();
+    return [el.videoWidth, el.videoHeight];
+  }, "data:video/" + path.split(".").pop() + ";base64," + bytes.toString("base64"));
+  expect(video).toEqual([1280, 720]);
+  expect(requests).toEqual([]);
+});

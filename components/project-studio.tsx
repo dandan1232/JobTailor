@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { excerptError, projectExcerpts, projectShot } from "@/lib/project-script";
 import { ProjectPlayer } from "./project-player";
+import { ProjectDownload } from "./project-download";
 import styles from "./project-studio.module.css";
 
 export default function ProjectStudio({ content, demo }: { content: string; demo: boolean }) {
@@ -21,7 +22,10 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
   return <div className={styles.studio}>
     <div className={styles.workspace}>
       <div className={styles.preview}>
-        {shots.length ? <ProjectPlayer key={JSON.stringify(selected)} shots={shots} /> :
+        {shots.length ? <div key={JSON.stringify(selected)}>
+          <ProjectPlayer shots={shots} />
+          <ProjectDownload shots={shots} />
+        </div> :
           <div className={styles.empty}>选择一段经历，或从草稿摘录原文，生成讲解。</div>}
       </div>
       <aside className={styles.picker} aria-label="选择经历">
