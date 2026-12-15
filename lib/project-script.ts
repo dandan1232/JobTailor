@@ -3,7 +3,7 @@ import type { ProjectShot } from "./project-scene";
 // Skip contact lines, even when they also mention a project. This is a review
 // aid, not anonymization. Every exported caption still requires human review.
 const personal = /[@＠]|https?:\/\/|www\.|电话|手机|邮箱|联系|微信|身份证|住址|家庭地址|出生|性别|求职意向|(?:\d[ ()+-]*){10,}/i;
-const action = /开发|维护|负责|重构|改造|上线|实现|使用|设计|优化|交付|搭建|部署|引入|缓存|支持|协助|推动|解决|迁移|提升|完成|降低|减少|落地|研发|编写|构建|集成|改进|\b(?:built|developed|implemented|deployed|designed|led|improved|reduced)\b/i;
+const action = /开发|维护|负责|重构|改造|上线|实现|使用|设计|优化|交付|搭建|部署|引入|缓存|支持|协助|推动|解决|迁移|提升|完成|降低|减少|落地|研发|编写|构建|集成|改进|修正|修复|新增|增加|完善|修补|排查|接入|\b(?:built|developed|implemented|deployed|designed|led|improved|reduced|fixed|added|integrated)\b/i;
 const denied = /没有|尚未|从未|不熟悉|未使用|不具备|未接触|未参与|未负责|计划|目标是|预计|期望|\b(?:never|not|no experience)\b/i;
 
 export function excerptError(content: string, excerpt: string) {

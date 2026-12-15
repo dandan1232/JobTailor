@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { ExperienceCoach } from "@/components/experience-coach";
+import { GitHubExperience } from "@/components/github-experience";
 import { JobComparison } from "@/components/job-comparison";
 import { ScreenStory } from "@/components/screen-story";
 import { ProjectLauncher } from "@/components/project-launcher";
@@ -903,6 +904,7 @@ export function JobWorkspace() {
               <ExperienceCoach content={generatedResume} onPreview={previewExperience}
                 gaps={(draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null))?.gaps ?? []} />
               <ScreenStory content={generatedResume} onPreview={previewExperience} />
+              <GitHubExperience content={generatedResume} onPreview={previewExperience} />
             </div> : null}
             {draft ? <DraftRecheck
               content={generatedResume}

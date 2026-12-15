@@ -1,0 +1,14 @@
+.fields { display: grid; gap: .7rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
+.command { background: var(--canvas); color: var(--ink-800); padding: .75rem; border-radius: .4rem; user-select: all; }
+.list { display: grid; gap: .2rem; max-height: 14rem; overflow-y: auto; }
+.list button {
+  display: grid; gap: .1rem; padding: .6rem .75rem; border: 0; border-left: .18rem solid transparent;
+  background: var(--panel-muted); color: var(--ink-950); text-align: left; cursor: pointer; overflow-wrap: anywhere;
+}
+.list button[aria-pressed=true] { border-color: var(--brand-700); background: var(--brand-100); }
+.list button:hover { color: var(--brand-700); }
+.list button:focus-visible { outline-offset: -3px; }
+.list small { font-size: .75rem; color: var(--ink-600); font-variant-numeric: tabular-nums; }
+.link { color: var(--brand-700); text-underline-offset: .18em; }
+.confirm { display: flex; align-items: center; min-height: 2.75rem; color: var(--ink-800); gap: .5rem; }
+.confirm input { accent-color: var(--brand-700); margin: 0; width: 1rem; height: 1rem; }
