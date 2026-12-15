@@ -35,6 +35,10 @@
 .result strong { color: var(--brand-700); }
 .result p { color: var(--ink-950); }
 .result p + strong { display: block; margin-top: .55rem; }
+.practice summary { color: var(--brand-700); cursor: pointer; padding-block: .4rem; }
+.history { margin-block: .55rem; }
+.history p, .practice .transcript { white-space: pre-wrap; color: var(--ink-800); }
+.practice .transcript { padding: .85rem; border-radius: .4rem; background: var(--canvas); }
 @media (max-width: 640px) {
   .practice textarea { font-size: 1rem; }
 }
