@@ -26,6 +26,7 @@ function snapshot(video: HTMLVideoElement) {
 
 export function ScreenStory({ content, onPreview }: Props) {
   const picker = useRef<HTMLInputElement>(null);
+  const [open, setOpen] = useState(false);
   const [clip, setClip] = useState<{ file: File; id: number } | null>(null);
   const [error, setError] = useState("");
 
@@ -39,16 +40,17 @@ export function ScreenStory({ content, onPreview }: Props) {
   }
 
   return <details className={styles.story} onToggle={(event) => {
+    setOpen(event.currentTarget.open);
     if (!event.currentTarget.open) event.currentTarget.querySelector("video")?.pause();
   }}>
     <summary>从录屏整理经历<span>选关键画面，记录个人贡献</span></summary>
     <p>录屏和截图只在当前页面查看，不上传、不保存。请自行核对画面并填写文字，系统不会自动识别你的职责。</p>
     <div className="draft-controls">
-      <input ref={picker} type="file" hidden accept="video/*" aria-label="选择本地录屏" onChange={(event) => {
+      {open && <input ref={picker} type="file" hidden accept="video/*" aria-label="选择本地录屏" onChange={(event) => {
         const file = event.target.files?.[0];
         event.target.value = "";
         if (file) selectFile(file);
-      }} />
+      }} />}
       <button type="button" className="action-button" onClick={() => picker.current?.click()}>{clip ? "更换录屏" : "选择录屏"}</button>
       {clip && <>
         <button type="button" className="action-button" onClick={() => { setClip(null); setError(""); }}>移除录屏</button>

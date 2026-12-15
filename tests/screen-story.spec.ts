@@ -28,6 +28,7 @@ test("screen story keeps video local and previews only verified text from a mark
     if (request.method() === "POST" && request.url().includes("/api/")) writes.push(request.url());
   });
   const story = page.locator("details").filter({ has: page.locator("summary", { hasText: "从录屏整理经历" }) });
+  await expect(story.locator('input[type="file"]')).toHaveCount(0);
   await story.locator("summary").click();
   const input = story.locator('input[type="file"]');
   await input.setInputFiles({ ...recording, buffer: Buffer.from("unplayable") });
