@@ -34,7 +34,7 @@
 
 .body p { margin: 0; }
 .field { display: grid; gap: .35rem; color: var(--ink-800); }
-.field input, .field select {
+.field input, .field select, .field textarea {
   width: 100%;
   min-width: 0;
   min-height: 2.75rem;
@@ -48,6 +48,7 @@
 }
 
 .field input::placeholder { color: var(--ink-500); }
+.field textarea { resize: vertical; }
 .field select:focus-visible { outline: 2px solid var(--brand-700); outline-offset: 2px; }
 .choice { margin: 0; padding: 0; min-width: 0; border: 0; }
 .choice legend { padding: 0; color: var(--ink-950); }
@@ -59,6 +60,6 @@
 .warning { color: var(--warning-700); }
 
 @media (max-width: 640px) {
-  .field input, .field select { font-size: 1rem; }
+  .field input, .field select, .field textarea { font-size: 1rem; }
   .body button { flex-basis: 100%; }
 }

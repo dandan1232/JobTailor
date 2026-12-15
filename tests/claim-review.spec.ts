@@ -1,0 +1,30 @@
+import { expect, test } from "@playwright/test";
+
+test("review prompts depend on the exact claim, and only the selected occurrence is replaced", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "载入示例" }).click();
+  await page.getByRole("button", { name: "开始匹配分析" }).click();
+  await page.getByRole("button", { name: "用原文进入编辑" }).click();
+  const editor = page.getByLabel("优化版简历正文");
+  const claim = "精通 Redis，具备高并发系统架构设计能力";
+  const body = ["张三 13800001111", claim, "未主导数据库设计", claim, "接口响应时间降低 42%"];
+  await editor.fill(body.join("\n"));
+  const panel = page.locator("details").filter({ has: page.locator("summary", { hasText: "简历表述自查" }) });
+  await panel.locator("summary").click();
+  await expect(panel).toContainText("3 行值得准备追问");
+  await expect(panel).toContainText("熟练程度");
+  await expect(panel).toContainText("规模与架构");
+  await panel.getByRole("combobox").selectOption("2");
+  await expect(panel).toContainText("统计口径");
+  await panel.getByRole("combobox").selectOption("1");
+  const edit = "使用 Redis 缓存商品信息";
+  await panel.getByRole("textbox").fill(edit);
+  await panel.getByRole("button", { name: "对照这条修改" }).click();
+  await expect(editor).toHaveValue(body.join("\n"));
+  await page.getByRole("button", { name: "替换当前草稿" }).click();
+  body[3] = edit;
+  await expect(editor).toHaveValue(body.join("\n"));
+  await expect(panel).toContainText("2 行值得准备追问");
+  await editor.fill("求职意向：高并发业务开发\n配合同事维护项目");
+  await expect(panel).toContainText("暂未识别");
+});

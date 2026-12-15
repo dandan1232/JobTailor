@@ -28,6 +28,7 @@ import { ExperienceCoach } from "@/components/experience-coach";
 import { JobComparison } from "@/components/job-comparison";
 import { ScreenStory } from "@/components/screen-story";
 import { ProjectLauncher } from "@/components/project-launcher";
+import { ClaimReview } from "@/components/claim-review";
 import { sampleResume } from "@/lib/sample-resume";
 import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
@@ -898,6 +899,7 @@ export function JobWorkspace() {
               </aside>
             </div>
             {draft && !editorBusy && !pendingDraft ? <div key={JSON.stringify([draft.resume.filename, draft.resume.text, draft.jobDescription])}>
+              <ClaimReview content={generatedResume} onPreview={previewExperience} />
               <ExperienceCoach content={generatedResume} onPreview={previewExperience}
                 gaps={(draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null))?.gaps ?? []} />
               <ScreenStory content={generatedResume} onPreview={previewExperience} />
