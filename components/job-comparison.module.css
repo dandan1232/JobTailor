@@ -1,0 +1,52 @@
+.panel {
+  margin: 1.25rem auto;
+  padding: 1rem;
+  max-width: 88rem;
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: .7rem;
+  background: var(--panel);
+  color: var(--ink-600);
+  font-size: .83rem;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.panel summary { cursor: pointer; color: var(--brand-700); padding: .35rem 0; }
+.panel > summary, .job h3 { margin: 0; color: var(--ink-950); font-size: .97rem; font-weight: 650; }
+.panel p { margin: .7rem 0; }
+.panel [role="alert"] { color: var(--warning-700); }
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.job {
+  display: grid;
+  gap: .55rem;
+  align-content: start;
+  min-width: 0;
+  padding-top: .8rem;
+  border-top: 1px solid var(--line);
+}
+.job strong { color: var(--brand-700); font-size: .95rem; }
+.job small { font-size: .75rem; }
+.job label { display: grid; gap: .4rem; min-width: 0; color: var(--ink-800); }
+.job input:not([type="checkbox"]), .job textarea {
+  min-width: 0;
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem .7rem;
+  border: 1px solid var(--line-strong);
+  border-radius: .45rem;
+  background: var(--canvas);
+  color: var(--ink-950);
+  resize: vertical;
+}
+.job input::placeholder, .job textarea::placeholder { color: var(--ink-500); }
+.job .select { display: flex; align-items: center; cursor: pointer; min-height: 2.75rem; }
+.select input { flex: none; margin: 0; accent-color: var(--brand-700); }
+@media (max-width: 640px) {
+  .job input, .job textarea { font-size: 1rem; }
+  .panel > div > button { flex-basis: 100%; }
+}

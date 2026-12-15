@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { ExperienceCoach } from "@/components/experience-coach";
+import { JobComparison } from "@/components/job-comparison";
 import { ScreenStory } from "@/components/screen-story";
 import { ProjectLauncher } from "@/components/project-launcher";
 import { sampleResume } from "@/lib/sample-resume";
@@ -784,6 +785,8 @@ export function JobWorkspace() {
             )}
           </section>
         </form>
+
+        {resume ? <JobComparison resumeText={resume.text} jobDescription={jobDescription} /> : null}
 
         {result ? (
           <section className="suggestions-section suggestions-enter" id="suggestions" ref={suggestionsRef}>
