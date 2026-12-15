@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { ExperienceCoach } from "@/components/experience-coach";
+import { EvidenceLinks } from "@/components/evidence-links";
 import { GitHubExperience } from "@/components/github-experience";
 import { JobComparison } from "@/components/job-comparison";
 import { ScreenStory } from "@/components/screen-story";
@@ -900,6 +901,10 @@ export function JobWorkspace() {
                 </form>
               </aside>
             </div>
+            {draft ? <div key={JSON.stringify(["evidence", draft.resume.filename, draft.resume.text, draft.jobDescription])}
+              hidden={editorBusy || Boolean(pendingDraft)}>
+              <EvidenceLinks content={draft.content} />
+            </div> : null}
             {draft && !editorBusy && !pendingDraft ? <div key={JSON.stringify([draft.resume.filename, draft.resume.text, draft.jobDescription])}>
               <ClaimReview content={generatedResume} onPreview={previewExperience} />
               <ExperienceCoach content={generatedResume} onPreview={previewExperience}
