@@ -12,10 +12,18 @@ Open “体验 3D 讲解” on the home page to explore an example without uploa
 
 - **Video** — Review all captions and numbers, then export a 720p video with optional music. Keep the tab visible during real-time recording. The browser chooses MP4 or WebM. The animations illustrate concepts and do not establish the actual architecture of your project.
 - **Architecture** — Select and order nodes from your clips. Confirm that the request actually travels through these nodes before playing the animation.
+- **Architecture builder** — Use “架构搭建” to arrange up to six components or excerpts along one request path. Drag nodes or tap to add them, rename and reorder them, then play the path. Check the order and remove private details before sending the chapters to “项目答辩”. Changing your excerpt selection resets the path.
+- **Recorded presentation** — In “项目答辩”, choose when to switch chapters as you speak. Enable your camera and microphone on HTTPS or localhost to preview the composition. Record up to two minutes of 720p video with sound, then replay and download the MP4 or WebM locally. Keep the tab visible while recording. Download before leaving the tool.
 - **Interview** — Choose “练追问” to practice a question. Camera and microphone access is optional and requires HTTPS or localhost. Recordings stay on the page for local playback. Changing questions or leaving the practice clears the recording. Local review checks the answer you type. Choosing AI feedback sends the selected excerpt, question and typed answer to the configured model provider. Audio and video are excluded.
 - **Portfolio** — Preview the selected excerpts, illustrations and optional byline and bio before downloading a standalone HTML file. Review it for personal or confidential information before sharing. JobTailor does not publish it.
 
 In the draft editor, “经历挖掘” helps you describe work you actually did. “从录屏整理经历” lets you mark up to four frames in a local video and write down your contribution and the visible outcome. The video and marked frames stay in memory. Review the text comparison before replacing the draft.
+
+## Comparing jobs and reviewing evidence
+
+- **多岗位对比** compares the source resume with two to five descriptions in the browser. Each editable version updates the target role and moves matching evidence earlier within adjacent groups of bullets. The scores describe the original resume. Downloading sends each selected version and filename to the Word export endpoint, then bundles the documents into one ZIP in the browser.
+- **简历表述自查** highlights lines that invite follow-up questions about ownership, scale or measurements. Review one change at a time in the draft comparison. The prompts use local text rules and cannot verify a claim.
+- **从 GitHub 挖掘经历** queries GitHub directly for recent public commits by the specified account. Select a commit to inspect its title, link and technology hints from filenames. For private repositories, paste the output of the displayed Git command. The pasted records stay on the page. Verify authorship and remove confidential details before adding the reviewed text to your draft. Once added, the text follows the same saving, analysis and export choices as the rest of the draft.
 
 ## Project structure
 
