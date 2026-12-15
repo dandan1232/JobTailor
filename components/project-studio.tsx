@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { Activity, useMemo, useState } from "react";
+import { ArchitectureBuilder } from "./architecture-builder";
+import type { ProjectShot } from "@/lib/project-scene";
 import { excerptError, projectExcerpts, projectShot } from "@/lib/project-script";
 import { ProjectPlayer } from "./project-player";
 import { ProjectDownload } from "./project-download";
@@ -14,24 +16,41 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
   const [selected, setSelected] = useState(() => demo ? suggestions.slice(0, 3) : suggestions.slice(0, 1));
   const [excerpt, setExcerpt] = useState("");
   const [mode, setMode] = useState("片段与视频");
+  const [built, setBuilt] = useState<ProjectShot[] | null>(null);
+  const [openedBuilder, setOpenedBuilder] = useState(false);
   const shots = useMemo(() => selected.map(projectShot), [selected]);
   const custom = selected.filter(text => !suggestions.includes(text));
   const text = excerpt.trim();
   const issue = excerptError(content, text) || (selected.includes(text) ? "已选中这段原文。" : "");
 
   function toggle(value: string) {
+    setBuilt(null);
     setSelected(current => current.includes(value) ? current.filter(item => item !== value) : [...current, value]);
   }
 
   return <div className={styles.studio}>
     <nav className={styles.modes} aria-label="讲解室工具">
-      {["片段与视频", "架构演示", "项目答辩", "作品集"].map(label =>
-        <button key={label} type="button" disabled={label !== "片段与视频" && !shots.length}
-          aria-pressed={mode === label} onClick={() => setMode(label)}>{label}</button>)}
+      {["片段与视频", "架构演示", "架构搭建", "项目答辩", "作品集"].map(label =>
+        <button key={label} type="button" disabled={!shots.length && (label === "架构演示" || label === "作品集" || (label === "项目答辩" && !built))}
+          aria-pressed={mode === label} onClick={() => {
+            if (label === "架构搭建") setOpenedBuilder(true);
+            setMode(label);
+          }}>{label}</button>)}
     </nav>
-    {mode === "项目答辩" ? <ProjectDefense shots={shots} /> :
-      mode === "作品集" ? <ProjectPortfolio shots={shots} /> :
-      mode === "架构演示" ? <ProjectArchitecture shots={shots} /> : <div className={styles.workspace}>
+    {openedBuilder && <Activity mode={mode === "架构搭建" ? "visible" : "hidden"}>
+      <ArchitectureBuilder shots={shots} onInvalidate={() => setBuilt(null)} onPresent={nodes => {
+        setBuilt(nodes);
+        setMode("项目答辩");
+      }} />
+    </Activity>}
+    {mode === "项目答辩" && <>
+      {built && <p>当前使用你确认的架构示意。{shots.length > 0 &&
+        <button type="button" className="text-button" onClick={() => setBuilt(null)}>改用简历片段</button>}</p>}
+      <ProjectDefense shots={built ?? shots} />
+    </>}
+    {mode === "作品集" && <ProjectPortfolio shots={shots} />}
+    {mode === "架构演示" && <ProjectArchitecture shots={shots} />}
+    {mode === "片段与视频" && <div className={styles.workspace}>
       <div className={styles.preview}>
         {shots.length ? <div key={JSON.stringify(selected)}>
           <ProjectPlayer shots={shots} />
