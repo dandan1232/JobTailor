@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { stat } from "node:fs/promises";
 
 // One second of a 96×54 progress bar, two VP8 keyframes. A fixed WebM keeps
 // local playback tests independent of a headless browser's recording support.
@@ -15,6 +16,63 @@ const recording = {
     "base64",
   ),
 };
+
+test("screen clips, a masked zoom and a résumé scene render into a silent local movie", async ({ page }) => {
+  test.setTimeout(75_000);
+  await page.goto("/");
+  await page.getByRole("button", { name: "载入示例" }).click();
+  await page.getByRole("button", { name: "开始匹配分析" }).click();
+  await page.getByRole("button", { name: "用原文进入编辑" }).click();
+  const writes: string[] = [];
+  page.on("request", request => { if (request.method() === "POST" && request.url().includes("/api/")) writes.push(request.url()); });
+  await page.locator("summary", { hasText: "从录屏整理经历" }).click();
+  await page.getByLabel("选择本地录屏").setInputFiles(recording);
+  await page.getByRole("button", { name: "剪辑项目视频", exact: true }).click();
+  const panel = page.getByRole("region", { name: "录屏剪辑" });
+  const button = (name: string) => panel.getByRole("button", { name, exact: true });
+  await panel.getByLabel("片名").fill("订单演示");
+  await panel.getByLabel("结束秒数").fill("0.5");
+  await panel.getByLabel("文字标注").fill("验证进度");
+  await panel.getByLabel(/局部放大/).fill("2");
+  const canvas = panel.getByLabel("录屏剪辑画面");
+  await canvas.click();
+  await expect(panel.getByLabel("高亮鼠标焦点")).toBeChecked();
+  await button("添加遮挡").click();
+  await panel.getByLabel("遮挡 1 左").fill("40");
+  await panel.getByLabel("遮挡 1 上").fill("45");
+  await expect.poll(() => canvas.evaluate((node: HTMLCanvasElement) =>
+    [...node.getContext("2d")!.getImageData(640, 324, 1, 1).data])).toEqual([9, 16, 26, 255]);
+  await button("添加录屏片段").click();
+  await expect(panel.getByLabel("开始秒数")).toHaveValue("0.5");
+  await button("插入 3D 章节").click();
+  await button("前移").click();
+  await expect(panel.getByRole("button", { name: /2 · 3D FastAPI/ })).toHaveAttribute("aria-pressed", "true");
+  await button("预览整片").click();
+  await button("取消预览").click();
+  await button("导出剪辑视频").click();
+  const download = panel.getByRole("link", { name: /下载剪辑成片/ });
+  await expect(download).toBeVisible({ timeout: 40_000 });
+  const actual = await panel.getByLabel("剪辑成片回放").evaluate(async (video: HTMLVideoElement) => {
+    video.muted = true;
+    await video.play();
+    const stream = (video as HTMLVideoElement & { captureStream(): MediaStream }).captureStream();
+    const tracks = stream.getTracks().map(track => track.kind);
+    stream.getTracks().forEach(track => track.stop());
+    video.pause();
+    return { tracks, width: video.videoWidth, height: video.videoHeight };
+  });
+  expect(actual).toEqual({ tracks: ["video"], width: 1280, height: 720 });
+  const ready = page.waitForEvent("download");
+  await download.click();
+  const file = await ready;
+  expect(file.suggestedFilename()).toMatch(/\.(mp4|webm)$/);
+  expect((await stat(await file.path())).size).toBeGreaterThan(20_000);
+  await button("后移").click();
+  await expect(download).toHaveCount(0);
+  await page.setViewportSize({ width: 360, height: 800 });
+  expect(await panel.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  expect(writes).toEqual([]);
+});
 
 test("screen story keeps video local and previews only verified text from a marked frame", async ({ page }) => {
   await page.goto("/");

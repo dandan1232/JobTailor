@@ -1,8 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import styles from "./screen-story.module.css";
 
+const ScreenEditor = dynamic(() => import("./screen-editor"), {
+  loading: () => <p role="status">正在准备剪辑…</p>,
+});
 type Props = { content: string; onPreview: (content: string) => void };
 type Frame = { time: number; image: ImageData | null };
 
@@ -43,8 +47,8 @@ export function ScreenStory({ content, onPreview }: Props) {
     setOpen(event.currentTarget.open);
     if (!event.currentTarget.open) event.currentTarget.querySelector("video")?.pause();
   }}>
-    <summary>从录屏整理经历<span>选关键画面，记录个人贡献</span></summary>
-    <p>录屏和截图只在当前页面查看，不上传、不保存。请自行核对画面并填写文字，系统不会自动识别你的职责。</p>
+    <summary>从录屏整理经历<span>标记画面、剪辑项目视频</span></summary>
+    <p>录屏和截图只在页面内处理，不上传。可剪辑演示视频，或自行核实画面并填写个人贡献。</p>
     <div className="draft-controls">
       {open && <input ref={picker} type="file" hidden accept="video/*" aria-label="选择本地录屏" onChange={(event) => {
         const file = event.target.files?.[0];
@@ -58,14 +62,16 @@ export function ScreenStory({ content, onPreview }: Props) {
       </>}
     </div>
     {error && <p role="alert">{error}</p>}
-    {clip && <ClipReview key={clip.id} file={clip.file} content={content} onPreview={onPreview}
+    {clip && <ClipReview key={clip.id} file={clip.file} content={content} open={open} onPreview={onPreview}
       onError={() => { setClip(null); setError("当前浏览器无法播放这段录屏，请更换 MP4 或 WebM 视频。"); }} />}
   </details>;
 }
 
-function ClipReview({ file, content, onPreview, onError }: Props & { file: File; onError: () => void }) {
+function ClipReview({ file, content, open, onPreview, onError }: Props & { file: File; open: boolean; onError: () => void }) {
   const player = useRef<HTMLVideoElement>(null);
   const [ready, setReady] = useState(false);
+  const [source, setSource] = useState("");
+  const [editing, setEditing] = useState(false);
   const [frames, setFrames] = useState<Frame[]>([]);
   const [action, setAction] = useState("");
   const [result, setResult] = useState("");
@@ -100,12 +106,19 @@ function ClipReview({ file, content, onPreview, onError }: Props & { file: File;
   const issue = duplicate ? "草稿中已有这段经历，请核对后再添加。" :
     proposed.length > 60_000 ? "添加后将超过正文 60,000 字上限，请先精简。" : "";
 
-  return <div className={styles.review}>
+  return <><div className={styles.review}>
     <div className={styles.media}>
       <video ref={player} aria-label="本地录屏" controls playsInline preload="auto" onError={onError}
         onLoadedData={() => setReady(true)} onSeeking={() => setReady(false)} onSeeked={() => setReady(true)} />
       <div className="draft-controls">
         <button className="action-button" type="button" disabled={!ready || frames.length >= 4} onClick={capture}>标记当前画面</button>
+        <button className="action-button" type="button" aria-expanded={editing} disabled={!source && !ready} onClick={() => {
+          const video = player.current;
+          if (!video) return;
+          video.pause();
+          setSource(video.currentSrc);
+          setEditing(!editing);
+        }}>{editing ? "收起剪辑" : "剪辑项目视频"}</button>
         <span role="status">{frames.length} / 4 张 · 点击标记可回看</span>
       </div>
       <div className={styles.frames}>
@@ -140,5 +153,7 @@ function ClipReview({ file, content, onPreview, onError }: Props & { file: File;
         <small>进入对照后只保留文字。更换或移除录屏会清空本次标记和填写内容。</small>
       </>}
     </div>
-  </div>;
+  </div>
+    {source && <div hidden={!editing}><ScreenEditor src={source} content={content} original={player} active={open && editing} /></div>}
+  </>;
 }
