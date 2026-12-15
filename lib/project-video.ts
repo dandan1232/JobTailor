@@ -6,7 +6,7 @@ const unsupported = "当前浏览器无法导出视频，请尝试使用新版 E
 const background = "切换到后台会中断视频录制，请保持当前页面可见并重新导出。";
 
 // An eight-second plucked melody, routed only to the recording, never to speakers.
-function makeScore(context: AudioContext) {
+function makeScore(context: AudioContext, music: boolean, voice?: AudioBuffer) {
   const rate = context.sampleRate;
   const buffer = context.createBuffer(1, 8 * rate, rate);
   const data = buffer.getChannelData(0);
@@ -22,7 +22,7 @@ function makeScore(context: AudioContext) {
     }
   }
   const bars = [[38, 69, 73, 76, 74], [42, 73, 69, 66, 64], [43, 71, 74, 76, 71], [38, 69, 66, 62]];
-  bars.forEach(([bass, ...notes], bar) => {
+  if (music) bars.forEach(([bass, ...notes], bar) => {
     note(bar * 2, bass, 0.19, 0.43);
     note(bar * 2 + 1, bass + 7, 0.1, 0.21);
     notes.forEach((n, i) => {
@@ -35,12 +35,20 @@ function makeScore(context: AudioContext) {
   return {
     track: output.stream.getAudioTracks()[0],
     play() {
-      const source = context.createBufferSource();
-      source.buffer = buffer;
-      source.loop = true;
-      source.connect(output);
-      source.start();
-      return source;
+      const sources: AudioBufferSourceNode[] = [];
+      function playTrack(audio: AudioBuffer, loop: boolean, volume: number) {
+        const source = context.createBufferSource();
+        source.buffer = audio;
+        source.loop = loop;
+        const gain = context.createGain();
+        gain.gain.value = volume;
+        source.connect(gain).connect(output);
+        source.start();
+        sources.push(source);
+      }
+      if (music) playTrack(buffer, true, voice ? .24 : 1);
+      if (voice) playTrack(voice, false, .92);
+      return { stop() { sources.forEach(source => source.stop()); } };
     },
   };
 }
@@ -74,6 +82,7 @@ export async function renderMovie(
   signal: AbortSignal,
   music = false,
   portrait = false,
+  voice?: AudioBuffer,
 ): Promise<ProjectVideo> {
   if (signal.aborted) throw new DOMException("已取消导出", "AbortError");
   if (typeof document === "undefined" || typeof MediaRecorder === "undefined") throw new Error(unsupported);
@@ -89,19 +98,21 @@ export async function renderMovie(
     paint(canvas, 0);
     stream = canvas.captureStream(fps);
     if (!stream.getVideoTracks().length) throw new Error(unsupported);
-    if (music && typeof AudioContext !== "undefined") {
+    if ((music || voice) && typeof AudioContext !== "undefined") {
       try {
         context = new AudioContext();
         if (context.state !== "running") {
           await Promise.race([context.resume(), new Promise(resolve => setTimeout(resolve, 350))]);
         }
-        if (context.state === "running") score = makeScore(context);
+        if (context.state === "running") score = makeScore(context, music, voice);
       } catch {
         // Audio may be blocked by browser settings. Keep silent export available.
       }
     }
+    if (voice && !score?.track) throw new Error("当前设备无法合成配音，请检查浏览器的音频权限。");
     if (score?.track) stream.addTrack(score.track);
     for (const withAudio of score?.track ? [true, false] : [false]) {
+      if (!withAudio && voice) break;
       if (!withAudio && score?.track) stream.removeTrack(score.track);
       for (const mimeType of projectVideoFormats(withAudio)) {
         if (signal.aborted) throw new DOMException("已取消导出", "AbortError");
@@ -131,7 +142,7 @@ export async function renderMovie(
     const chunks: Blob[] = [];
     let frame = 0;
     let timeout = 0;
-    let source: AudioBufferSourceNode | undefined;
+    let source: { stop(): void } | undefined;
     const started = performance.now();
     let finished = false;
     let lastFrame = -1;

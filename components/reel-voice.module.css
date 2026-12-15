@@ -1,0 +1,17 @@
+.voice {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: .55rem;
+  padding: .85rem 0;
+  border-top: 1px solid var(--line);
+  color: var(--ink-600);
+  font-size: .8rem;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+.voice strong { color: var(--ink-950); font-size: .9rem; }
+.voice p { margin: 0; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; font-variant-numeric: tabular-nums; }
+.actions button { min-height: 2.75rem; font-size: .8rem; white-space: nowrap; }
+.actions button:disabled { opacity: .55; cursor: not-allowed; }
+.voice .warning { color: var(--warning-700); }
