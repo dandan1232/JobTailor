@@ -4,6 +4,7 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { paintProjectFrame, type ProjectShot } from "@/lib/project-scene";
 import { practiceQuestions } from "@/lib/project-script";
+import { InterviewPractice } from "./interview-practice";
 import styles from "./project-studio.module.css";
 
 function clock(time: number) {
@@ -23,6 +24,7 @@ function Practice({ shot }: { shot: ProjectShot }) {
         <p>{tip}</p><blockquote>{shot.caption}</blockquote>
       </details>
     </div>
+    <InterviewPractice key={index} shot={shot} question={question} />
   </div>;
 }
 
