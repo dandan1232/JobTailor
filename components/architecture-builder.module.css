@@ -1,4 +1,7 @@
 .builder { container-type: inline-size; }
+.switcher { display: flex; gap: 0.35rem; margin-bottom: 0.9rem; }
+.switcher button { min-height: 2.45rem; }
+.switcher button[aria-pressed=true] { color: var(--brand-700); background: var(--brand-100); border-color: var(--brand-600); }
 .layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
 .builder h3, .builder h4 { margin: 0 0 0.25rem; font-weight: 600; font-size: 0.95rem; }
 .builder h4 { margin-top: 1.1rem; }

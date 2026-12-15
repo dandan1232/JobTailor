@@ -6,6 +6,7 @@ import { components, describeNode, maxNodes, nodeIssue, type BuilderNode } from 
 import { drawProjectModel, type ModelKind } from "../lib/project-geometry";
 import type { ProjectShot } from "../lib/project-scene";
 import styles from "./architecture-builder.module.css";
+import { ArchitectureSimulation } from "./architecture-simulation";
 
 type Props = { shots: ProjectShot[]; onPresent: (nodes: ProjectShot[]) => void; onInvalidate: () => void };
 type Drag = { from: number } | { source: BuilderNode["source"] };
@@ -30,6 +31,7 @@ function Builder({ shots, onPresent, onInvalidate }: Props) {
   const [nodes, setNodes] = useState<BuilderNode[]>([]);
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
+  const [simulate, setSimulate] = useState(false);
   const [confirmed, setConfirmed] = useState(false);
   const [yaw, setYaw] = useState(0);
   const [target, setTarget] = useState<number | null>(null);
@@ -124,7 +126,14 @@ function Builder({ shots, onPresent, onInvalidate }: Props) {
   }
 
   return <section className={styles.builder} aria-label="3D 架构搭建器">
-    <div className={styles.layout}>
+    <div className={styles.switcher}>
+      <button type="button" aria-pressed={!simulate} onClick={() => setSimulate(false)}>搭建路径</button>
+      <button type="button" aria-pressed={simulate} onClick={() => { setPlaying(false); setSimulate(true); }}>故障模拟</button>
+    </div>
+    {simulate ? <>
+      {invalid >= 0 && <p role="alert">路径中有未通过检查的节点，请返回搭建路径修改。当前仅使用示例。</p>}
+      <ArchitectureSimulation nodes={ready ? nodes.map(describeNode) : []} yaw={yaw} />
+    </> : <div className={styles.layout}>
       <aside className={styles.library} aria-label="组件库">
         <h3>组件库</h3>
         <p>{full ? "已满 6 个节点，移除后可继续添加。" : "点击添加，或拖到画布上的指定位置。"}</p>
@@ -203,7 +212,7 @@ function Builder({ shots, onPresent, onInvalidate }: Props) {
         </div>
         <p>路径仅作架构示意，不会写入简历。请勿填写客户名称、内部地址或密钥。</p>
       </div>
-    </div>
+    </div>}
   </section>;
 }
 
