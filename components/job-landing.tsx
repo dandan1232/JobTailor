@@ -1,6 +1,8 @@
 "use client";
 
-import { ArrowDown, ArrowRight, ArrowUpRight, Check, CheckCheck, FileText, GitCompareArrows, ScanLine, ShieldCheck } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Check, CheckCheck, FileText, GitCompareArrows, ScanLine, ShieldCheck } from "lucide-react";
+import { ProjectLauncher } from "./project-launcher";
+import { sampleResume } from "@/lib/sample-resume";
 import { useEffect, useRef } from "react";
 
 export function JobLanding() {
@@ -80,7 +82,7 @@ export function JobLanding() {
           <p className="hero-description">从真实经历出发，对照目标岗位。<br className="mobile-break" />让简历里的每一句，都更有说服力。</p>
           <div className="hero-actions">
             <a className="hero-cta" href="#workspace">开始优化简历 <ArrowRight size={18} /></a>
-            <a className="hero-secondary" href="#how-it-works">看看如何优化 <ArrowDown size={15} /></a>
+            <ProjectLauncher content={sampleResume} demo />
           </div>
         </div>
 

@@ -1,0 +1,68 @@
+.demo { background: none; border: 0; padding: 0; cursor: pointer; white-space: nowrap; }
+.modal {
+  background: var(--panel); color: var(--ink-950); text-align: left; font-size: 0.86rem;
+  max-height: 94dvh; width: min(71rem, 96vw); max-width: none; padding: 0;
+  border: 1px solid var(--line-strong); border-radius: 0.85rem; overscroll-behavior: contain;
+  box-shadow: 0 30px 100px #0009; overflow-wrap: anywhere;
+}
+.modal::backdrop { background: #060c1ada; }
+:global(body):has(.modal[open]) { overflow: hidden; }
+.header, .header > div, .controls, .chapters, .picker h3 { display: flex; align-items: center; gap: 0.8rem; }
+.header {
+  padding: 0.65rem 1.25rem; justify-content: space-between; position: sticky; top: 0;
+  background: var(--panel); border-bottom: 1px solid var(--line); z-index: 2;
+}
+.header > div { flex-wrap: wrap; gap: 0.25rem 0.85rem; }
+.header h2 { margin: 0; font-size: 1.08rem; font-weight: 600; }
+.header small, .studio p { color: var(--ink-600); font-size: 0.8rem; line-height: 1.7; }
+.header button, .play, .chapters button {
+  display: inline-flex; align-items: center; justify-content: center; background: transparent; border: 0;
+  color: var(--ink-800); cursor: pointer; min-height: 2.6rem; border-radius: 0.4rem;
+}
+.header button, .play { width: 2.6rem; flex: none; }
+.header button:hover, .chapters button:hover { background: var(--panel-muted); }
+.studio { padding: 1.25rem; }
+.workspace { display: grid; grid-template-columns: minmax(0, 2.15fr) minmax(16rem, 1fr); gap: 1.5rem; }
+.preview, .picker { min-width: 0; }
+.stage { container-type: inline-size; }
+.stage canvas {
+  width: 100%; aspect-ratio: 16 / 9; display: block; touch-action: pan-y; cursor: grab;
+  border-radius: 0.55rem; background: #0c1728;
+}
+.stage canvas:active { cursor: grabbing; }
+@container (width < 500px) { .stage canvas { aspect-ratio: 4 / 5; } }
+.empty { padding: 3rem 1.2rem; border-radius: 0.55rem; background: var(--panel-muted); text-align: center; }
+.controls { padding: 0.75rem 0; font-variant-numeric: tabular-nums; font-size: 0.8rem; }
+.controls input { flex: 1; width: 100%; min-width: 0; margin: 0; height: 2rem; }
+.studio input { accent-color: var(--brand-700); cursor: pointer; }
+.play { background: var(--brand-700); color: var(--sidebar); border-radius: 50%; }
+.chapters { flex-wrap: wrap; gap: 0.4rem; }
+.chapters button { flex: 1 1 27%; line-height: 1.5; padding: 0.4rem; font-size: 0.8rem; }
+.chapters button[aria-pressed=true] { background: var(--brand-100); color: var(--brand-700); box-shadow: inset 0 -2px var(--brand-600); }
+.tip { text-align: center; }
+.picker h3, .practice h3 { font-size: 0.95rem; margin: 0.3rem 0; }
+.picker h3 { justify-content: space-between; }
+.picker h3 span, .list b, .practice small { color: var(--brand-700); font-weight: 500; font-size: 0.8rem; }
+.picker p { margin: 0.45rem 0 0.9rem; }
+.list { max-height: 23rem; overflow: auto; }
+.list label { display: flex; align-items: flex-start; padding: 0.75rem 0.5rem; gap: 0.6rem; font-size: 0.82rem; line-height: 1.65; color: var(--ink-600); border-top: 1px solid var(--line); cursor: pointer; }
+.list label:has(:checked) { color: var(--ink-950); background: var(--panel-muted); }
+.list input { flex: none; width: 1rem; height: 1rem; margin: 0.2rem 0; }
+.studio summary { cursor: pointer; font-size: 0.8rem; color: var(--brand-700); padding: 0.75rem 0; }
+.picker pre, .picker textarea, .practice blockquote {
+  margin: 0 0 0.75rem; white-space: pre-wrap; padding: 0.65rem; width: 100%; font: inherit; line-height: 1.6;
+  border: 1px solid var(--line); border-radius: 0.35rem; color: var(--ink-800); background: var(--canvas);
+}
+.picker pre { font-size: 0.77rem; max-height: 10rem; overflow: auto; }
+.picker textarea { margin-top: 0.4rem; resize: vertical; }
+.practice { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+@media(max-width: 860px) {
+  .workspace { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
+  .studio { padding: 0.85rem; }
+  .header { padding: 0.6rem 0.85rem; }
+  .controls { gap: 0.45rem; font-size: 0.74rem; }
+  .controls button { min-height: 2.75rem; padding: 0 0.5rem; }
+  .play { width: 2.75rem; }
+  .chapters button { flex-basis: 6.5rem; }
+  .picker textarea { font-size: 1rem; }
+}

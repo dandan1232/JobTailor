@@ -26,6 +26,8 @@ import {
 import { ChangeEvent, DragEvent, FormEvent, useEffect, useRef, useState } from "react";
 import { ExperienceCoach } from "@/components/experience-coach";
 import { ScreenStory } from "@/components/screen-story";
+import { ProjectLauncher } from "@/components/project-launcher";
+import { sampleResume } from "@/lib/sample-resume";
 import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
 import { DraftRecheck } from "@/components/draft-recheck";
@@ -64,14 +66,6 @@ type WorkPhase = { label: string; detail: string; icon: "scan" | "spark" | "writ
 
 const API_URL = "";
 const DRAFT_STORAGE_KEY = "jobtailor:draft:v1";
-
-const sampleResume = `陈默｜Python 后端工程师｜3 年经验
-
-电商订单系统
-• 使用 FastAPI 重构订单服务 API，拆分核心模块并补充自动化测试
-• 引入 Redis 缓存热点商品数据，接口响应时间降低 42%
-• 使用 PostgreSQL 优化慢查询，订单报表生成时间从 18 秒降至 6 秒
-• 通过 Docker 统一开发和部署环境，协助 4 人团队完成版本交付`;
 
 const sampleJob = `岗位：Python 后端工程师
 
@@ -853,7 +847,10 @@ export function JobWorkspace() {
           <section className="resume-editor-section suggestions-enter" id="resume-editor">
             <div className="suggestions-heading">
               <div><span className="step-label">优化版简历</span><h2>检查、修改并下载</h2></div>
-              <button className="action-button" type="button" disabled={!resumeHistory.length || editorBusy} onClick={undoResumeChange}><Undo2 size={16} />撤销上一步</button>
+              <div className="draft-controls">
+                {!editorBusy && !pendingDraft ? <ProjectLauncher content={generatedResume} /> : null}
+                <button className="action-button" type="button" disabled={!resumeHistory.length || editorBusy} onClick={undoResumeChange}><Undo2 size={16} />撤销上一步</button>
+              </div>
             </div>
             {draft ? <div className="draft-context">
               <p>当前草稿来源：{draft.resume.filename}</p>
