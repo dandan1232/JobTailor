@@ -1,0 +1,37 @@
+import { expect, test } from "@playwright/test";
+
+test("timed recruiter view hides the resume before recall, cites visible and later evidence, and leaves the draft intact", async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "载入示例" }).click();
+  await page.getByRole("button", { name: "开始匹配分析" }).click();
+  await page.getByRole("button", { name: "用原文进入编辑" }).click();
+  const editor = page.getByLabel("优化版简历正文");
+  const draft = "使用 FastAPI 开发订单接口\n联系邮箱：redis@example.com\n" + "参与日常发布与记录。\n".repeat(24) + "引入 Redis 缓存，接口响应时间降低 42%";
+  await editor.fill(draft);
+  const posts: string[] = [];
+  page.on("request", request => { if (request.method() === "POST" && request.url().includes("/api/")) posts.push(request.url()); });
+  await page.locator("summary").filter({ hasText: "招聘官视角模拟" }).click();
+  await page.clock.install();
+  const start = page.getByRole("button", { name: "开始 10 秒扫读" });
+  await start.click();
+  const modal = page.getByRole("dialog", { name: "招聘官视角模拟" });
+  await expect(modal.getByRole("timer")).toBeVisible();
+  await expect(modal).not.toContainText("redis@example.com");
+  await page.clock.fastForward(10_100);
+  await expect(modal).not.toContainText("订单接口");
+  await modal.getByLabel("回想要点（选填）").fill("FastAPI");
+  await modal.getByRole("button", { name: "查看扫读结果" }).click();
+  await expect(modal).toContainText(/重合的岗位要求\s*FastAPI/);
+  await expect(modal.locator("section").filter({ hasText: "首屏可见" })).toContainText("使用 FastAPI 开发订单接口");
+  await expect(modal.locator("section").filter({ hasText: "在更靠后的位置" })).toContainText("引入 Redis 缓存");
+  await expect(modal).toContainText("第 27 行");
+  expect(await modal.evaluate(element => element.scrollWidth <= element.clientWidth + 1)).toBe(true);
+  await modal.getByRole("button", { name: "退出模拟" }).click();
+  await start.click();
+  await page.keyboard.press("Escape");
+  await page.clock.fastForward(11_000);
+  await expect(modal).toHaveCount(0);
+  await expect(editor).toHaveValue(draft);
+  expect(posts).toEqual([]);
+});

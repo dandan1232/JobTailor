@@ -30,6 +30,7 @@ import { JobComparison } from "@/components/job-comparison";
 import { ScreenStory } from "@/components/screen-story";
 import { ProjectLauncher } from "@/components/project-launcher";
 import { ClaimReview } from "@/components/claim-review";
+import { RecruiterView } from "@/components/recruiter-view";
 import { sampleResume } from "@/lib/sample-resume";
 import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
@@ -905,6 +906,7 @@ export function JobWorkspace() {
                 gaps={(draft.baseline ?? (analysisComplete && draftMatchesInput ? result : null))?.gaps ?? []} />
               <ScreenStory content={generatedResume} onPreview={previewExperience} />
               <GitHubExperience content={generatedResume} onPreview={previewExperience} />
+              <RecruiterView content={generatedResume} job={draft.jobDescription} />
             </div> : null}
             {draft ? <DraftRecheck
               content={generatedResume}
