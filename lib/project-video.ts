@@ -48,6 +48,15 @@ function makeScore(context: AudioContext) {
 // Some browsers advertise a codec yet reject it when the encoder actually starts.
 class EncoderUnavailable extends Error {}
 
+export function projectVideoFormats(withAudio: boolean) {
+  return [
+    withAudio ? "video/mp4;codecs=avc1.42E01F,mp4a.40.2" : "video/mp4;codecs=avc1.42E01F",
+    "video/mp4",
+    withAudio ? "video/webm;codecs=vp8,opus" : "video/webm;codecs=vp8",
+    "video/webm",
+  ].filter(type => !MediaRecorder.isTypeSupported || MediaRecorder.isTypeSupported(type));
+}
+
 export async function exportProjectVideo(
   shots: ProjectShot[],
   onProgress: (fraction: number) => void,
@@ -84,16 +93,9 @@ export async function exportProjectVideo(
     if (score?.track) stream.addTrack(score.track);
     for (const withAudio of score?.track ? [true, false] : [false]) {
       if (!withAudio && score?.track) stream.removeTrack(score.track);
-      const formats = [
-        withAudio ? "video/mp4;codecs=avc1.42E01F,mp4a.40.2" : "video/mp4;codecs=avc1.42E01F",
-        "video/mp4",
-        withAudio ? "video/webm;codecs=vp8,opus" : "video/webm;codecs=vp8",
-        "video/webm",
-      ];
-      for (const mimeType of formats) {
+      for (const mimeType of projectVideoFormats(withAudio)) {
         if (signal.aborted) throw new DOMException("已取消导出", "AbortError");
         if (document.hidden) throw new Error(background);
-        if (MediaRecorder.isTypeSupported && !MediaRecorder.isTypeSupported(mimeType)) continue;
         let recorder: MediaRecorder;
         try {
           recorder = new MediaRecorder(stream, { mimeType, videoBitsPerSecond: 5_000_000 });
