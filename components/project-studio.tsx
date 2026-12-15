@@ -9,9 +9,10 @@ import { ProjectDownload } from "./project-download";
 import { ProjectDefense } from "./project-defense";
 import { ProjectArchitecture } from "./project-architecture";
 import { ProjectPortfolio } from "./project-portfolio";
+import { SkillGalaxy } from "./skill-galaxy";
 import styles from "./project-studio.module.css";
 
-export default function ProjectStudio({ content, demo }: { content: string; demo: boolean }) {
+export default function ProjectStudio({ content, demo, job }: { content: string; demo: boolean; job: string }) {
   const suggestions = useMemo(() => projectExcerpts(content), [content]);
   const [selected, setSelected] = useState(() => demo ? suggestions.slice(0, 3) : suggestions.slice(0, 1));
   const [excerpt, setExcerpt] = useState("");
@@ -30,13 +31,14 @@ export default function ProjectStudio({ content, demo }: { content: string; demo
 
   return <div className={styles.studio}>
     <nav className={styles.modes} aria-label="讲解室工具">
-      {["片段与视频", "架构演示", "架构搭建", "项目答辩", "作品集"].map(label =>
+      {["片段与视频", "技能星球", "架构演示", "架构搭建", "项目答辩", "作品集"].map(label =>
         <button key={label} type="button" disabled={!shots.length && (label === "架构演示" || label === "作品集" || (label === "项目答辩" && !built))}
           aria-pressed={mode === label} onClick={() => {
             if (label === "架构搭建") setOpenedBuilder(true);
             setMode(label);
           }}>{label}</button>)}
     </nav>
+    {mode === "技能星球" && <SkillGalaxy content={content} job={demo ? "要求 Python，FastAPI 或 Django，Redis，PostgreSQL，Kubernetes。AWS 优先" : job} />}
     {openedBuilder && <Activity mode={mode === "架构搭建" ? "visible" : "hidden"}>
       <ArchitectureBuilder shots={shots} onInvalidate={() => setBuilt(null)} onPresent={nodes => {
         setBuilt(nodes);

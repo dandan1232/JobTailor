@@ -9,7 +9,7 @@ const ProjectStudio = dynamic(() => import("./project-studio"), {
   loading: () => <p role="status">正在准备项目讲解…</p>,
 });
 
-export function ProjectLauncher({ content, demo = false }: { content: string; demo?: boolean }) {
+export function ProjectLauncher({ content, demo = false, job = "" }: { content: string; demo?: boolean; job?: string }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   return <>
@@ -25,7 +25,7 @@ export function ProjectLauncher({ content, demo = false }: { content: string; de
         <div><h2>3D 项目讲解室</h2><small>{demo ? "示例简历" : "当前草稿"} · 结构为示意</small></div>
         <button type="button" aria-label="关闭讲解室" onClick={() => dialog.current?.close()}><X size={19} /></button>
       </header>
-      {open && <ProjectStudio key={content} content={content} demo={demo} />}
+      {open && <ProjectStudio key={content} content={content} demo={demo} job={job} />}
     </dialog>
   </>;
 }

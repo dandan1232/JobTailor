@@ -1,0 +1,12 @@
+.sky { display: block; width: 100%; border-radius: .55rem; cursor: pointer; }
+.bar, .keys { display: flex; align-items: center; gap: .7rem 1.4rem; flex-wrap: wrap; margin: .8rem 0; }
+.bar label, .export label { display: flex; gap: .45rem; align-items: center; min-height: 2rem; }
+.bar input { max-width: 7rem; margin: 0; }
+.bar span { color: var(--ink-600); font-size: .8rem; }
+.keys { gap: .4rem; }
+.keys button { background: transparent; color: var(--ink-800); padding: .55rem .7rem; font: inherit;
+  border-radius: .4rem; border: 1px solid var(--line-strong); cursor: pointer; overflow-wrap: anywhere; }
+.keys button[data-state="缺少依据"], .keys button[data-state="加分待核"] { border-style: dashed; color: var(--warning-700); }
+.keys button[aria-pressed=true] { border-color: var(--brand-700); background: var(--brand-100); }
+.export { grid-column: 1/-1; border-top: 1px solid var(--line); padding-top: .5rem; }
+.review { max-height: 10rem; overflow: auto; }

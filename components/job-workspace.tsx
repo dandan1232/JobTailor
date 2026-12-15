@@ -853,7 +853,7 @@ export function JobWorkspace() {
             <div className="suggestions-heading">
               <div><span className="step-label">优化版简历</span><h2>检查、修改并下载</h2></div>
               <div className="draft-controls">
-                {!editorBusy && !pendingDraft ? <ProjectLauncher content={generatedResume} /> : null}
+                {!editorBusy && !pendingDraft ? <ProjectLauncher content={generatedResume} job={draft?.jobDescription} /> : null}
                 <button className="action-button" type="button" disabled={!resumeHistory.length || editorBusy} onClick={undoResumeChange}><Undo2 size={16} />撤销上一步</button>
               </div>
             </div>

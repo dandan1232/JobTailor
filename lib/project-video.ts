@@ -64,19 +64,29 @@ export async function exportProjectVideo(
   music = true,
 ): Promise<ProjectVideo> {
   if (!shots.length) throw new Error("请先选择要讲解的项目经历。");
+  return renderMovie((canvas, time) => paintProjectFrame(canvas, shots, time), shots.length * 8, onProgress, signal, music);
+}
+
+export async function renderMovie(
+  paint: (canvas: HTMLCanvasElement, seconds: number) => void,
+  duration: number,
+  onProgress: (fraction: number) => void,
+  signal: AbortSignal,
+  music = false,
+  portrait = false,
+): Promise<ProjectVideo> {
   if (signal.aborted) throw new DOMException("已取消导出", "AbortError");
   if (typeof document === "undefined" || typeof MediaRecorder === "undefined") throw new Error(unsupported);
   if (document.hidden) throw new Error(background);
   const canvas = document.createElement("canvas");
   if (!canvas.captureStream) throw new Error(unsupported);
-  canvas.width = 1280;
-  canvas.height = 720;
-  const duration = shots.length * 8;
+  canvas.width = portrait ? 720 : 1280;
+  canvas.height = portrait ? 1280 : 720;
   let context: AudioContext | undefined;
   let score: ReturnType<typeof makeScore> | undefined;
   let stream: MediaStream | undefined;
   try {
-    paintProjectFrame(canvas, shots, 0);
+    paint(canvas, 0);
     stream = canvas.captureStream(fps);
     if (!stream.getVideoTracks().length) throw new Error(unsupported);
     if (music && typeof AudioContext !== "undefined") {
@@ -152,7 +162,7 @@ export async function exportProjectVideo(
           }
           const index = Math.floor(elapsed * fps);
           if (index !== lastFrame) {
-            paintProjectFrame(canvas, shots, elapsed);
+            paint(canvas, elapsed);
             lastFrame = index;
             onProgress(elapsed / duration);
           }
