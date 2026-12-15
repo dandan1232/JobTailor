@@ -6,6 +6,17 @@ JobTailor is a web workspace that analyzes an uploaded PDF or DOCX resume agains
 
 Use JobTailor at [https://job.nianan.ggff.net/](https://job.nianan.ggff.net/).
 
+## Project studio
+
+Open “体验 3D 讲解” on the home page to explore an example without uploading anything. For your own project, open a resume draft and select “3D 项目讲解室”. Select up to six excerpts in playback order. Each clip lasts eight seconds. Automatic suggestions use simple text rules. You can also copy an exact excerpt of up to 72 characters from one line of your draft.
+
+- **Video** — Review all captions and numbers, then export a 720p video with optional music. Keep the tab visible during real-time recording. The browser chooses MP4 or WebM. The animations illustrate concepts and do not establish the actual architecture of your project.
+- **Architecture** — Select and order nodes from your clips. Confirm that the request actually travels through these nodes before playing the animation.
+- **Interview** — Choose “练追问” to practice a question. Camera and microphone access is optional and requires HTTPS or localhost. Recordings stay on the page for local playback. Changing questions or leaving the practice clears the recording. Local review checks the answer you type. Choosing AI feedback sends the selected excerpt, question and typed answer to the configured model provider. Audio and video are excluded.
+- **Portfolio** — Preview the selected excerpts, illustrations and optional byline and bio before downloading a standalone HTML file. Review it for personal or confidential information before sharing. JobTailor does not publish it.
+
+In the draft editor, “经历挖掘” helps you describe work you actually did. “从录屏整理经历” lets you mark up to four frames in a local video and write down your contribution and the visible outcome. The video and marked frames stay in memory. Review the text comparison before replacing the draft.
+
 ## Project structure
 
 ```text
@@ -48,7 +59,7 @@ Local matching recognizes a limited technical skill vocabulary, simple alternati
 
 ## Anonymous service limits
 
-AI analysis and editing share a limit of 6 requests per browser per 10 minutes, with at most 2 concurrent requests. The server process allows 60 AI requests per hour and 4 concurrent AI requests globally. Local parsing, analysis, generation, and export use separate quotas (60 requests per browser per 10 minutes, 3000 globally per hour, and 6 global concurrent requests).
+AI analysis, editing and interview feedback share a limit of 6 requests per browser per 10 minutes, with at most 2 concurrent requests. The server process allows 60 AI requests per hour and 4 concurrent AI requests globally. Local parsing, analysis, generation, and document export use separate quotas (60 requests per browser per 10 minutes, 3000 globally per hour, and 6 global concurrent requests). Project video and portfolio exports happen in the browser.
 
 The server issues a signed HttpOnly browser cookie and does not trust client-supplied forwarding headers. Clearing cookies does not bypass global limits. Responses exceeding a quota return HTTP 429 with a retry time; oversized request bodies return HTTP 413. Text lengths, suggestion counts, output length and generation budgets are also bounded. Canceling or disconnecting stops model requests and releases concurrent request slots.
 
@@ -60,7 +71,7 @@ Limits are held in process memory, reset on restart, and protect the current sin
 npm run lint
 node --test tests/*.test.mjs
 npm run build
-npm run test:e2e -- workspace.spec.ts
+npm run test:e2e -- ".*\.spec\.ts" --workers=2
 ```
 
 ## Deploy with Docker Compose
