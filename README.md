@@ -2,11 +2,18 @@
 
 Compare a PDF or DOCX resume with a job description, review suggested edits, and turn selected projects into a 3D walkthrough or a narrated video.
 
+[Try the sample](#try-it-online) · [Compare 2–5 jobs](#comparing-jobs-and-reviewing-evidence) · [Explore the 3D studio](#project-studio) · [Run locally](#run-locally)
+
 ![JobTailor shows a sample revision that names the Redis caching work and its measured impact.](assets/readme/overview.webp)
 
 ## Try it online
 
-[Open JobTailor](https://job.nianan.ggff.net/) and choose **载入示例** to load a sample resume and job description. Select **开始匹配分析** to see which lines support each requirement.
+1. [Open JobTailor](https://job.nianan.ggff.net/) or [run it locally](#run-locally). Choose **载入示例** to try the Python backend role without uploading a resume.
+2. Select **开始匹配分析**. In **岗位要求**, compare Redis with Kubernetes. The sample mentions a 42% drop in response time after adding a Redis cache. It gives no example of using Kubernetes.
+3. Open **多岗位对比**. Enter `报表开发` in **岗位名称 2** and paste `岗位要求：熟悉 PostgreSQL，能负责数据库查询优化和报表开发。具备 AWS 使用经验优先。` in **岗位描述 2**.
+4. Select **对比并生成定制稿**. In the reporting draft, look for the PostgreSQL result that moved up the list. Review both drafts before downloading the Word files together. The scores still describe the original resume.
+
+**Before uploading your own file**, check the analysis mode. The server parses the file in memory. In AI mode, starting an analysis sends the extracted text and job description to the configured model provider. [Local preview](#ai-configuration) works without a model key.
 
 <details>
 <summary>See the match report for a Python backend role</summary>
