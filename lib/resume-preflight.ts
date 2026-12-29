@@ -11,12 +11,37 @@ const placeholderPattern = new RegExp([
   String.raw`(?<![\p{L}\p{N}_@./+-])(?:TODO|TBD|TBC)(?![\p{L}\p{N}_@/+-]|\.[\p{L}\p{N}])`,
 ].join("|"), "gimu");
 
-function withoutContactDetails(text: string) {
-  return text.replace(emailPattern, " ").replace(phonePattern, " ");
+function withoutContactDetails(text: string, preserveOffsets = false) {
+  const mask = (match: string) => preserveOffsets ? " ".repeat(match.length) : " ";
+  return text.replace(emailPattern, mask).replace(phonePattern, mask);
 }
 
 function normalizeText(text: string) {
   return text.normalize("NFKC").replace(/[‐‑‒–—−]/g, "-");
+}
+
+export function findPreflightRange(content: string, example: string): [number, number] {
+  if (!example) return [0, 0];
+  const normalized = normalizeText(content);
+  const draft = withoutContactDetails(normalized, true);
+  // The placeholder button refers to the first real match, not a substring like TODO_today.
+  const first = draft.matchAll(placeholderPattern).next().value;
+  const placeholder = first?.[0].trim();
+  const isPlaceholder = first && placeholder?.toUpperCase() === example;
+  const start = isPlaceholder ? first.index + first[0].indexOf(placeholder) : draft.indexOf(example);
+  if (start < 0) return [0, 0];
+  const end = start + (isPlaceholder ? placeholder.length : example.length);
+  if (normalized === content) return [start, end];
+
+  // NFKC can expand or combine characters. Textarea offsets refer to the original UTF-16 text.
+  let offset = 0;
+  let from = 0;
+  for (const { segment, index } of new Intl.Segmenter().segment(content)) {
+    if (offset <= start) from = index;
+    offset += normalizeText(segment).length;
+    if (offset >= end) return [from, index + segment.length];
+  }
+  return [0, 0];
 }
 
 export function checkResumeBeforeApplying(originalText: string, content: string) {

@@ -15,7 +15,7 @@ function loadModule(path, imports = {}) {
 }
 
 const review = loadModule("../lib/resume-review.ts");
-const { checkResumeBeforeApplying } = loadModule("../lib/resume-preflight.ts", { "./resume-review": review });
+const { checkResumeBeforeApplying, findPreflightRange } = loadModule("../lib/resume-preflight.ts", { "./resume-review": review });
 
 test("recognizes common local and international contact formats", () => {
   const examples = [
@@ -51,6 +51,25 @@ test("reports descriptive placeholders in brackets and on standalone lines", () 
   const draft = "整理待补充材料\r\n项目经历 [待补充项目经历]\r\n  待填写联系电话  \r\n职责【 待完善说明 】";
   const check = checkResumeBeforeApplying("", draft);
   assert.deepEqual(Array.from(check.placeholders), ["待补充项目经历", "待填写联系电话", "待完善说明"]);
+});
+
+test("preflight selection uses original offsets and preserves the spelling of placeholders", () => {
+  for (const token of ["ＴＯＤＯ", "ＴoＤo", "ｔｂｄ", "TBC", "待补充㍿经历"]) {
+    const prefix = "📄 ㍿ e\u0301\n项目成果：【 ";
+    const draft = prefix + token + " 】";
+    const [example] = checkResumeBeforeApplying("", draft).placeholders;
+    const [start, end] = findPreflightRange(draft, example);
+    assert.equal(start, prefix.length);
+    assert.equal(draft.slice(start, end), token);
+  }
+});
+
+test("preflight selection skips contacts and keeps the contact edit action at the start", () => {
+  const draft = "redis@example.com\n📌 ㍿ 使用 Ｒｅｄｉｓ 提升 ３５％";
+  const check = checkResumeBeforeApplying("原稿", draft);
+  assert.equal(draft.slice(...findPreflightRange(draft, check.addedTerms[0])), "Ｒｅｄｉｓ");
+  assert.equal(draft.slice(...findPreflightRange(draft, check.addedNumbers[0])), "３５％");
+  assert.deepEqual(Array.from(findPreflightRange(draft, "")), [0, 0]);
 });
 
 test("checks a long draft with unmatched opening brackets and keeps later reminders", () => {

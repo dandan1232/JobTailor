@@ -66,6 +66,22 @@ test("compares jobs locally and downloads real distinct DOCX files with safe nam
   expect(requests.map((url) => new URL(url).pathname)).toEqual(["/api/resume/export", "/api/resume/export"]);
 });
 
+test("locates the first full-width placeholder in the original draft, skipping email and word matches", async ({ page }) => {
+  const panel = await openComparison(page);
+  await panel.getByRole("button", { name: "对比并生成定制稿" }).click();
+  const right = panel.getByRole("region", { name: "岗位 2 定制稿" });
+  const editor = right.getByLabel("定制简历 2");
+  const prefix = "todo@example.com\nTODO_today\n📌 ㍿ e\u0301 项目成果：";
+  const draft = prefix + "ＴＯＤＯ\nTODO";
+  await editor.fill(draft);
+  await right.locator(".resume-preflight-summary").click();
+  await right.getByRole("button", { name: "定位占位文字" }).click();
+  await expect(editor).toBeFocused();
+  await expect(editor).toHaveValue(draft);
+  expect(await editor.evaluate((el: HTMLTextAreaElement) => [el.selectionStart, el.selectionEnd]))
+    .toEqual([prefix.length, prefix.length + "ＴＯＤＯ".length]);
+});
+
 test("unscorable jobs stay editable, selection and cancelled or failed export preserve drafts", async ({ page }) => {
   const panel = await openComparison(page);
   await panel.getByRole("button", { name: "添加岗位" }).click();

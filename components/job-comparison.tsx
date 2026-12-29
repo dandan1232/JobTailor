@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { compareJob, type Job } from "../lib/job-comparison";
+import { findPreflightRange } from "../lib/resume-preflight";
 import { ResumePreflight } from "./resume-preflight";
 import styles from "./job-comparison.module.css";
 
@@ -70,9 +71,8 @@ function Comparison({ resumeText, jobDescription }: Props) {
   function locate(index: number, example: string) {
     const editor = editors.current[index];
     if (!editor || editor.disabled) return;
-    const offset = editor.value.toLowerCase().indexOf(example.toLowerCase());
     editor.focus();
-    editor.setSelectionRange(Math.max(offset, 0), offset < 0 ? 0 : offset + example.length);
+    editor.setSelectionRange(...findPreflightRange(editor.value, example));
   }
 
   async function download() {
