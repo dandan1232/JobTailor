@@ -6,6 +6,7 @@ import { checkResumeBeforeApplying } from "@/lib/resume-preflight";
 type Props = {
   content: string;
   originalText: string;
+  onLocate?: (example: string) => void;
 };
 
 function listExamples(values: string[]) {
@@ -13,15 +14,15 @@ function listExamples(values: string[]) {
   return values.length > 6 ? `${examples} 等 ${values.length} 项` : examples;
 }
 
-export function ResumePreflight({ content, originalText }: Props) {
+export function ResumePreflight({ content, originalText, onLocate }: Props) {
   const check = useMemo(() => checkResumeBeforeApplying(originalText, content), [content, originalText]);
   if (!content.trim()) return null;
 
   const reminders = [
-    { title: "联系方式", text: check.hasContact ? "" : "草稿里没找到电话或邮箱。建议补充一种常用联系方式。" },
-    { title: "占位文字", text: listExamples(check.placeholders) },
-    { title: "新增数字", text: listExamples(check.addedNumbers) },
-    { title: "新增技术或英文词", text: listExamples(check.addedTerms) },
+    { title: "联系方式", text: check.hasContact ? "" : "草稿里没找到电话或邮箱。建议补充一种常用联系方式。", example: "" },
+    { title: "占位文字", text: listExamples(check.placeholders), example: check.placeholders[0] },
+    { title: "新增数字", text: listExamples(check.addedNumbers), example: check.addedNumbers[0] },
+    { title: "新增技术或英文词", text: listExamples(check.addedTerms), example: check.addedTerms[0] },
   ].filter((reminder) => reminder.text);
 
   return (
@@ -35,8 +36,13 @@ export function ResumePreflight({ content, originalText }: Props) {
       <div className="resume-preflight-body">
         {reminders.length ? (
           <ul className="resume-preflight-list">
-            {reminders.map(({ title, text }) => (
-              <li key={title}><strong>{title}</strong>{" "}<span>{text}</span></li>
+            {reminders.map(({ title, text, example }) => (
+              <li key={title}>
+                <strong>{title}</strong>{" "}<span>{text}</span>{" "}
+                {onLocate && <button type="button" className="text-button" onClick={() => onLocate(example)}>
+                  {example ? `定位${title}` : "编辑联系方式"}
+                </button>}
+              </li>
             ))}
           </ul>
         ) : null}

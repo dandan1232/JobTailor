@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { compareJob, type Job } from "../lib/job-comparison";
+import { ResumePreflight } from "./resume-preflight";
 import styles from "./job-comparison.module.css";
 
 type Props = { resumeText: string; jobDescription: string };
@@ -50,6 +51,7 @@ function Comparison({ resumeText, jobDescription }: Props) {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
+  const editors = useRef<(HTMLTextAreaElement | null)[]>([]);
   useEffect(() => () => request.current?.abort(), []);
   const ready = jobs.every(({ name, description }) => name.trim() && name.length <= 60 && description.trim().length >= 30 && description.length <= 20_000);
   const selected = versions.filter((version) => version.selected);
@@ -63,6 +65,14 @@ function Comparison({ resumeText, jobDescription }: Props) {
     setProgress("");
     setError("");
     setVersions(versions.map((version, id) => id === index ? { ...version, ...patch } : version));
+  }
+
+  function locate(index: number, example: string) {
+    const editor = editors.current[index];
+    if (!editor || editor.disabled) return;
+    const offset = editor.value.toLowerCase().indexOf(example.toLowerCase());
+    editor.focus();
+    editor.setSelectionRange(Math.max(offset, 0), offset < 0 ? 0 : offset + example.length);
   }
 
   async function download() {
@@ -113,7 +123,7 @@ function Comparison({ resumeText, jobDescription }: Props) {
       {versions.map(({ content, score, note, selected, requirements, required, missing, preferred, filename }, index) =>
         <section key={index} className={styles.job} aria-label={`岗位 ${index + 1} 定制稿`}>
           <h3>{index + 1} · {jobs[index].name}</h3>
-          <strong>{score === null ? "无法评分" : `${score} 分 · 必需覆盖 ${required.length - missing.length}/${required.length}`}</strong>
+          <strong>{score === null ? "无法评分" : `原稿 ${score} 分 · 必需覆盖 ${required.length - missing.length}/${required.length}`}</strong>
           {score === null && <span>{note}</span>}
           <span>必需缺口　{missing.map((item) => item.label).join("、") || (required.length ? "无" : "未识别必需项")}</span>
           <span>加分项　{preferred.map((item) => item.label + (item.status === "pass" ? "（有依据）" : "（未找到）")).join("、") || "未识别"}</span>
@@ -122,12 +132,14 @@ function Comparison({ resumeText, jobDescription }: Props) {
             {requirements.map((item, id) => <p key={id}><b>{item.label}</b>　{item.evidence}</p>)}
           </details>}
           <label>定制简历 {index + 1}
-            <textarea rows={10} maxLength={60_000} disabled={busy} value={content} onChange={(event) => updateVersion(index, { content: event.target.value })} />
+            <textarea ref={(node) => { editors.current[index] = node; }} rows={10} maxLength={60_000} disabled={busy} value={content} onChange={(event) => updateVersion(index, { content: event.target.value })} />
           </label>
           <label className={styles.select}>
             <input type="checkbox" disabled={busy} checked={selected} onChange={(event) => updateVersion(index, { selected: event.target.checked })} />
             打包 {filename}
           </label>
+          {selected && <ResumePreflight content={content} originalText={resumeText}
+            onLocate={busy ? undefined : (example) => locate(index, example)} />}
         </section>)}
     </div>
     <p>按岗位名称设置求职意向，把同一组要点里有匹配依据的原句前移。下载前请逐份核对。打包时只将勾选的正文和文件名发给本站生成 Word，不发送岗位描述或调用模型。</p>

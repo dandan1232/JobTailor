@@ -29,7 +29,22 @@ test("compares jobs locally and downloads real distinct DOCX files with safe nam
   expect(secondText.indexOf("PostgreSQL")).toBeLessThan(secondText.indexOf("FastAPI"));
   expect(secondText).not.toContain("AWS");
   await expect(panel.getByRole("region", { name: "岗位 2 定制稿" })).toContainText("AWS（未找到）");
+  const left = panel.getByRole("region", { name: "岗位 1 定制稿" });
+  const right = panel.getByRole("region", { name: "岗位 2 定制稿" });
+  await second.fill(secondText + "\nTODO");
+  await expect(left.getByText("TODO", { exact: true })).toHaveCount(0);
+  await expect(right.getByText("TODO", { exact: true })).toHaveCount(1);
+  await right.getByRole("checkbox").uncheck();
+  await expect(right.locator(".resume-preflight")).toHaveCount(0);
+  await expect(left.locator(".resume-preflight")).toBeVisible();
+  await expect(panel.getByRole("button", { name: "打包下载 Word（1）" })).toBeEnabled();
+  await right.getByRole("checkbox").check();
+  await right.locator(".resume-preflight-summary").click();
+  await right.getByRole("button", { name: "定位占位文字" }).click();
+  await expect(second).toBeFocused();
+  expect(await second.evaluate((el: HTMLTextAreaElement) => el.value.slice(el.selectionStart, el.selectionEnd))).toBe("TODO");
   await second.fill(secondText + "\n独立修改");
+  await expect(right.getByText("TODO", { exact: true })).toHaveCount(0);
   await expect(first).toHaveValue(firstText);
   await expect(page.getByLabel("目标岗位 JD")).not.toHaveValue(job);
   expect(requests).toEqual([]);
@@ -44,6 +59,7 @@ test("compares jobs locally and downloads real distinct DOCX files with safe nam
     const docx = await JSZip.loadAsync(await entry.async("nodebuffer"));
     const body = await docx.file("word/document.xml")!.async("string");
     expect(body.includes("独立修改")).toBe(i === 1);
+    expect(body).not.toContain("TODO");
     expect(body).not.toContain("具备 AWS 使用经验优先");
     expect(body).toContain("陈默");
   }
