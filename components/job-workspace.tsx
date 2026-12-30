@@ -34,6 +34,7 @@ import { ProjectLauncher } from "@/components/project-launcher";
 import { ClaimReview } from "@/components/claim-review";
 import { RecruiterView } from "@/components/recruiter-view";
 import { sampleResume } from "@/lib/sample-resume";
+import { API_BASE } from "@/lib/api-base";
 import { parseAnalysisEvent, type AnalysisSummary } from "@/lib/analysis-validation";
 import { reviewResumeChanges } from "@/lib/resume-review";
 import { DraftRecheck } from "@/components/draft-recheck";
@@ -70,7 +71,6 @@ type PendingDraft = ResumeDraft & { operation?: "refine"; complete?: boolean };
 type ServiceInfo = { analysis_mode: "ai" | "local"; usage_limits?: { perClientRequests: number; clientWindowSeconds: number; perClientConcurrent: number; globalRequests: number; globalWindowSeconds: number; globalConcurrent: number } };
 type WorkPhase = { label: string; detail: string; icon: "scan" | "spark" | "write" | "check" };
 
-const API_URL = "";
 const DRAFT_STORAGE_KEY = "jobtailor:draft:v1";
 
 const sampleJob = `岗位：Python 后端工程师
@@ -234,7 +234,7 @@ export function JobWorkspace() {
 
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/health", { signal: controller.signal }).then((response) => response.json()).then((info) => {
+    fetch(`${API_BASE}/health`, { signal: controller.signal }).then((response) => response.json()).then((info) => {
       if (!controller.signal.aborted && (info.analysis_mode === "ai" || info.analysis_mode === "local")) setServiceInfo(info);
     }).catch(() => { /* The workflow remains available when service information cannot be loaded. */ });
     return () => {
@@ -383,7 +383,7 @@ export function JobWorkspace() {
     try {
       const formData = new FormData();
       formData.append("file", file);
-      const response = await fetch(`${API_URL}/api/resume/extract`, { method: "POST", body: formData });
+      const response = await fetch(`${API_BASE}/resume/extract`, { method: "POST", body: formData });
       const uploaded = await readResumeResponse(response);
       if (uploadVersion === uploadVersionRef.current) setResume(uploaded);
     } catch (uploadError) {
@@ -430,7 +430,7 @@ export function JobWorkspace() {
     setResult(null);
     setRevisionStates({});
     try {
-      const response = await fetchWithTimeout(`${API_URL}/api/analyze`, {
+      const response = await fetchWithTimeout(`${API_BASE}/analyze`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume_text: resume.text, job_description: jobDescription }),
@@ -518,7 +518,7 @@ export function JobWorkspace() {
     setError("");
     setSuccessMessage("");
     try {
-      const response = await fetchWithTimeout("/api/resume/generate", {
+      const response = await fetchWithTimeout(`${API_BASE}/resume/generate`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ original: resume.text, revisions: acceptedRevisions }),
@@ -551,7 +551,7 @@ export function JobWorkspace() {
     setError("");
     setSuccessMessage("");
     try {
-      const response = await fetchWithTimeout("/api/resume/refine", {
+      const response = await fetchWithTimeout(`${API_BASE}/resume/refine`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: generatedResume, instruction: aiInstruction }),
@@ -588,7 +588,7 @@ export function JobWorkspace() {
     if (!draft || !generatedResume.trim() || editorBusy) return;
     setExporting(format);
     try {
-      const response = await fetch("/api/resume/export", {
+      const response = await fetch(`${API_BASE}/resume/export`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ content: generatedResume, format, filename: draft.resume.filename }),

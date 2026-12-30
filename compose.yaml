@@ -2,6 +2,8 @@ services:
   jobtailor:
     build:
       context: .
+      args:
+        NEXT_PUBLIC_BASE_PATH: /job
     container_name: jobtailor
     restart: unless-stopped
     env_file:
@@ -14,7 +16,7 @@ services:
           "CMD",
           "node",
           "-e",
-          "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
+          "fetch('http://127.0.0.1:3000/job/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))",
         ]
       interval: 15s
       timeout: 5s

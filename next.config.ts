@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  basePath: process.env.NEXT_PUBLIC_BASE_PATH || "",
   agentRules: false,
   output: "standalone",
   // pdf-parse loads pdf.worker.mjs at runtime; bundling it breaks that path in dev.

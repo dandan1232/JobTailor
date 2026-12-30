@@ -8,7 +8,7 @@ Compare a PDF or DOCX resume with a job description, review suggested edits, and
 
 ## Try it online
 
-1. [Open JobTailor](https://job.nianan.ggff.net/) or [run it locally](#run-locally). Choose **载入示例** to try the Python backend role without uploading a resume.
+1. [Open JobTailor](https://150.158.48.172/job) or [run it locally](#run-locally). Choose **载入示例** to try the Python backend role without uploading a resume.
 2. Select **开始匹配分析**. In **岗位要求**, compare Redis with Kubernetes. The sample mentions a 42% drop in response time after adding a Redis cache. It gives no example of using Kubernetes.
 3. Open **多岗位对比**. Enter `报表开发` in **岗位名称 2** and paste `岗位要求：熟悉 PostgreSQL，能负责数据库查询优化和报表开发。具备 AWS 使用经验优先。` in **岗位描述 2**.
 4. Select **对比并生成定制稿**. In the reporting draft, look for the PostgreSQL result that moved up the list. Review both drafts before downloading the Word files together. The scores still describe the original resume.
@@ -143,7 +143,9 @@ npm run test:e2e -- ".*\.spec\.ts" --workers=2
 ## Deploy with Docker Compose
 
 The production container listens on host port `3200` and exposes a health check
-at `/api/health`.
+at `/job/api/health`. Compose sets `NEXT_PUBLIC_BASE_PATH=/job` at build time.
+Forward the full `/job` path to the container, including the prefix. Local development
+defaults to the site root.
 
 ```bash
 cp .env.production.example .env.production

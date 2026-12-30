@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CheckCircle2, LoaderCircle, ScanSearch } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { API_BASE } from "@/lib/api-base";
 import { parseAnalysisEvent, type AnalysisRequirement, type AnalysisSummary } from "@/lib/analysis-validation";
 
 type Props = {
@@ -83,7 +84,7 @@ export function DraftRecheck({ content, jobDescription, baseline, busy }: Props)
     const input = { content, jobDescription };
     setState({ ...input, status: "pending" });
     try {
-      const response = await fetch("/api/analyze?purpose=draft", {
+      const response = await fetch(`${API_BASE}/analyze?purpose=draft`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ resume_text: content, job_description: jobDescription }),

@@ -5,7 +5,7 @@ import { setTimeout as delay } from "node:timers/promises";
 const samplePdfText = "Example resume with experience maintaining order and payment services.";
 const sampleChineseText = "维护订单系统并优化查询性能";
 const port = process.env.PORT || "3000";
-const origin = `http://127.0.0.1:${port}`;
+const origin = `http://127.0.0.1:${port}${process.env.NEXT_PUBLIC_BASE_PATH || ""}`;
 
 function samplePdf() {
   const content = `BT /F1 12 Tf 72 720 Td (${samplePdfText}) Tj ET\n`;

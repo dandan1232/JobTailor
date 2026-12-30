@@ -1,4 +1,5 @@
 import { recognizedSkills } from "./analysis";
+import { API_BASE } from "./api-base";
 
 export function normalizeJobText(text: string) {
   return text.replace(/([\u3400-\u9fff])[ \t]+(?=[\u3400-\u9fff])/g, "$1")
@@ -47,7 +48,7 @@ async function screenshotBytes(file: File) {
 export async function readJobScreenshot(file: File, signal: AbortSignal, status: (label: string) => void) {
   const image = await screenshotBytes(file);
   signal.throwIfAborted();
-  const base = new URL("/api/ocr", window.location.origin).href;
+  const base = new URL(`${API_BASE}/ocr`, window.location.origin).href;
   // Own the pinned Tesseract 6 worker from creation so cancel also interrupts
   // initialization and model loading, before any image bytes are dispatched.
   const worker = new Worker(`${base}/worker.min.js`);

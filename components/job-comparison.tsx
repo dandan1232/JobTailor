@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { compareJob, type Job } from "../lib/job-comparison";
+import { API_BASE } from "../lib/api-base";
 import { findPreflightRange } from "../lib/resume-preflight";
 import { ResumePreflight } from "./resume-preflight";
 import styles from "./job-comparison.module.css";
@@ -20,7 +21,7 @@ async function bundle(versions: Version[], signal: AbortSignal, report: (value: 
   for (const [i, { content, filename }] of versions.entries()) {
     signal.throwIfAborted();
     report(`正在生成 ${i + 1} / ${versions.length} · ${filename}`);
-    const response = await fetch("/api/resume/export", {
+    const response = await fetch(`${API_BASE}/resume/export`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ content, format: "docx", filename }),

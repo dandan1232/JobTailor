@@ -19,7 +19,8 @@ if [[ ! -f .env.production ]]; then
 fi
 
 sudo docker compose build jobtailor
-if ! sudo docker compose run --rm --no-deps --pull never -T --entrypoint node jobtailor --input-type=module - \
+base_path=/job
+if ! sudo docker compose run --rm --no-deps --pull never -T --env NEXT_PUBLIC_BASE_PATH="$base_path" --entrypoint node jobtailor --input-type=module - \
     < "$project_dir/scripts/smoke-standalone.mjs"; then
   echo "The new JobTailor image failed its resume checks. The current deployment is still running if it was already started." >&2
   exit 1
@@ -27,8 +28,8 @@ fi
 sudo docker compose up -d --no-build --pull never --remove-orphans
 
 for attempt in {1..20}; do
-  if curl --fail --silent http://127.0.0.1:3200/api/health >/dev/null; then
-    echo "JobTailor is healthy at http://127.0.0.1:3200"
+  if curl --fail --silent "http://127.0.0.1:3200$base_path/api/health" >/dev/null; then
+    echo "JobTailor is healthy at http://127.0.0.1:3200$base_path"
     exit 0
   fi
   sleep 3

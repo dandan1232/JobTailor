@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Video } from "lucide-react";
+import { API_BASE } from "@/lib/api-base";
 import { interviewReport, isInterviewFeedback, maxAnswerLength, maxRounds, nextQuestion, reviewAnswer, type InterviewFeedback, type InterviewTurn } from "@/lib/interview";
 import type { ProjectShot } from "@/lib/project-scene";
 import styles from "./interview-practice.module.css";
@@ -175,7 +176,7 @@ export function InterviewPractice({ shot, question: opening }: { shot: ProjectSh
   const pending = useRef<AbortController | null>(null);
   useEffect(() => {
     const controller = new AbortController();
-    fetch("/api/health", { signal: controller.signal })
+    fetch(`${API_BASE}/health`, { signal: controller.signal })
       .then(response => response.ok ? response.json() : null)
       .then(data => { if (!controller.signal.aborted) setAiEnabled(data?.analysis_mode === "ai"); })
       .catch(() => {});
@@ -202,7 +203,7 @@ export function InterviewPractice({ shot, question: opening }: { shot: ProjectSh
     setResult(null);
     const timer = window.setTimeout(() => controller.abort("timeout"), 55_000);
     try {
-      const response = await fetch("/api/interview", {
+      const response = await fetch(`${API_BASE}/interview`, {
         method: "POST", headers: { "Content-Type": "application/json" }, signal: controller.signal,
         body: JSON.stringify({ caption: shot.caption, question, answer: answer.trim(),
           history: turns?.map(({ question, answer }) => ({ question, answer })) }),

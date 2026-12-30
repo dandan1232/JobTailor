@@ -14,7 +14,10 @@ function load(name, dependencies = {}) {
   }).outputText, { exports, require: key => dependencies[key] ?? require(key), process, Response });
   return exports;
 }
-const { normalizeJobText, jobHighlights } = load("lib/job-ocr.ts", { "./analysis": load("lib/analysis.ts") });
+const { normalizeJobText, jobHighlights } = load("lib/job-ocr.ts", {
+  "./analysis": load("lib/analysis.ts"),
+  "./api-base": load("lib/api-base.ts"),
+});
 const { GET } = load("app/api/ocr/[asset]/route.ts");
 
 test("OCR review normalizes Chinese spacing without changing requirements or adding qualifications", () => {

@@ -110,7 +110,8 @@ test("standalone tracing explicitly includes the font used by PDF export", () =>
   const exports = {};
   vm.runInNewContext(ts.transpileModule(configSource, {
     compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
-  }).outputText, { exports });
+  }).outputText, { exports, process: { env: { NEXT_PUBLIC_BASE_PATH: "/job" } } });
+  assert.equal(exports.default.basePath, "/job");
   const included = exports.default.outputFileTracingIncludes["/api/resume/export"];
   assert.ok(included.includes(`./${fontFile}`), "the PDF font must be copied into standalone deployments");
   assert.ok(readFileSync(join(root, fontFile)).length > 0, "the traced font must exist in the installed package");
